@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { ComingSoonScreen } from '../features/placeholder/ComingSoonScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { PractiseScreen } from '../features/practise/PractiseScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { fonts, useTheme } from '../theme';
 import type { MainTabParams } from './types';
@@ -30,12 +31,6 @@ const ICONS: Record<keyof MainTabParams, (c: string) => React.ReactNode> = {
   ),
 };
 
-const Practise = () => (
-  <ComingSoonScreen
-    title="Practise"
-    body="Scenarios for interviews, meetings and travel arrive with live conversation."
-  />
-);
 const Notebook = () => (
   <ComingSoonScreen
     title="Notebook"
@@ -67,7 +62,7 @@ export function MainTabs() {
       })}
     >
       <Tab.Screen name="Today" component={HomeScreen} />
-      <Tab.Screen name="Practise" component={Practise} />
+      <Tab.Screen name="Practise" component={PractiseScreen} />
       <Tab.Screen name="Notebook" component={Notebook} />
       <Tab.Screen name="Progress" component={Progress} />
       <Tab.Screen name="You" component={ProfileScreen} />

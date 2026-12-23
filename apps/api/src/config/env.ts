@@ -39,6 +39,21 @@ const envSchema = z
     EMAIL_FROM: z.string().default('Voxa <hello@example.com>'),
     RESEND_API_KEY: z.string().optional(),
     TRUST_PROXY: z.coerce.number().int().nonnegative().default(1),
+
+    // Voice conversations (LiveKit). Defaults match `livekit-server --dev`.
+    LIVEKIT_URL: z.string().default('ws://localhost:7880'),
+    LIVEKIT_API_KEY: z.string().min(1).default('devkey'),
+    LIVEKIT_API_SECRET: z.string().min(6).default('secret'),
+    LIVEKIT_AGENT_NAME: z.string().min(1).default('voxa-coach'),
+    CONVERSATION_MAX_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
+    /** Abuse guard until plans and entitlements arrive in Phase 3. */
+    CONVERSATIONS_PER_DAY: z.coerce.number().int().positive().default(30),
+    /** Shared secret the voice agent uses to call /internal routes. */
+    INTERNAL_API_KEY: z.string().min(32, 'INTERNAL_API_KEY must be at least 32 characters'),
+
+    // Post-session feedback (worker). The Claude SDK reads ANTHROPIC_API_KEY itself.
+    FEEDBACK_MODEL: z.string().min(1).default('claude-opus-5-6'),
+    FEEDBACK_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('high'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
@@ -48,7 +63,17 @@ const envSchema = z
           path: ['EMAIL_PROVIDER'],
           message: 'console email is not allowed in production',
         });
-      if (env.JWT_SECRET.startsWith('change-me') || env.OTP_SECRET.startsWith('change-me'))
+      if (env.LIVEKIT_API_KEY === 'devkey' || env.LIVEKIT_API_SECRET.length < 32)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['LIVEKIT_API_SECRET'],
+          message: 'use real LiveKit credentials (secret of 32+ characters) in production',
+        });
+      if (
+        env.JWT_SECRET.startsWith('change-me') ||
+        env.OTP_SECRET.startsWith('change-me') ||
+        env.INTERNAL_API_KEY.startsWith('change-me')
+      )
         ctx.addIssue({
           code: 'custom',
           path: ['JWT_SECRET'],

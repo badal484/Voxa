@@ -6,4 +6,8 @@ packages:
 onlyBuiltDependencies:
   - esbuild
 ignoredBuiltDependencies:
+  - '@livekit/local-inference' # install script is a no-op
   - msgpackr-extract
+  - onnxruntime-node # CPU binaries ship in the package; the script only fetches GPU builds
+  - protobufjs # version check only
+  - sharp

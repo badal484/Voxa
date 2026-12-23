@@ -14,5 +14,7 @@ export interface Deps {
   rateLimiter: RateLimiter;
   /** Delivers an email; in production this enqueues a job for the worker. */
   sendEmail: (message: EmailMessage, requestId?: string) => Promise<void>;
+  /** Queues post-session analysis. Must be idempotent per session (the job id is the session id). */
+  enqueueFeedback: (sessionId: string, requestId?: string) => Promise<void>;
   now: () => Date;
 }

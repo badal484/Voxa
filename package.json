@@ -8,8 +8,10 @@
   "scripts": {
     "dev:api": "pnpm --filter @voxa/api dev",
     "dev:worker": "pnpm --filter @voxa/api dev:worker",
+    "dev:agent": "pnpm --filter @voxa/agent dev",
     "mobile": "pnpm --filter @voxa/mobile start",
     "db:up": "docker compose up -d postgres redis",
+    "livekit:up": "docker compose up -d livekit",
     "db:migrate": "pnpm --filter @voxa/api db:migrate",
     "lint": "eslint .",
     "format": "prettier --write .",

@@ -8,7 +8,10 @@ import { genRequestId } from './middleware/request-id.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { AccessTokens } from './modules/auth/tokens.js';
+import { conversationsRoutes } from './modules/conversations/conversations.routes.js';
+import { ConversationsService } from './modules/conversations/conversations.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { internalRoutes } from './modules/internal/internal.routes.js';
 import { usersRoutes } from './modules/users/users.routes.js';
 import { UsersService } from './modules/users/users.service.js';
 
@@ -35,15 +38,22 @@ export function createApp(deps: Deps): Express {
       maxAge: 600,
     }),
   );
-  app.use(express.json({ limit: '100kb' }));
+  const jsonSmall = express.json({ limit: '100kb' });
+  app.use((req, res, next) =>
+    req.path.startsWith('/internal/') ? next() : jsonSmall(req, res, next),
+  );
 
   const tokens = new AccessTokens(deps.env);
   const auth = new AuthService(deps, tokens);
   const users = new UsersService(deps);
+  const conversations = new ConversationsService(deps);
 
   app.use('/health', healthRoutes(deps));
   app.use('/v1/auth', authRoutes(deps, auth, tokens));
   app.use('/v1/me', usersRoutes(deps, users, auth, tokens));
+  app.use('/v1/conversations', conversationsRoutes(deps, conversations, tokens));
+  // The transcript of a 15-minute session can approach 100 KB.
+  app.use('/internal/v1', express.json({ limit: '512kb' }), internalRoutes(deps, conversations));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -58,6 +58,26 @@ pnpm dev:api
 pnpm dev:worker
 ```
 
+### Voice conversations
+
+Start LiveKit and the voice agent. The agent needs keys for speech-to-text (Deepgram), text-to-speech (Cartesia) and Claude:
+
+```bash
+pnpm livekit:up
+```
+
+```bash
+cp apps/agent/.env.example apps/agent/.env
+```
+
+Fill in `DEEPGRAM_API_KEY`, `CARTESIA_API_KEY` and `CARTESIA_VOICE_ID`, and set `AGENT_INTERNAL_API_KEY` to the same value as `INTERNAL_API_KEY` in `apps/api/.env`. For Claude, use `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`. The API worker also calls Claude to write post-conversation feedback, so it needs the same Claude credentials.
+
+```bash
+pnpm dev:agent
+```
+
+On a physical phone, set the API and LiveKit URLs to your computer's LAN address (`LIVEKIT_URL` in `apps/api/.env`, `apiUrl` in `apps/mobile/src/config.ts`).
+
 Run the app:
 
 ```bash

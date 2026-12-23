@@ -1,7 +1,18 @@
 import { Queue, type ConnectionOptions } from 'bullmq';
 import type { EmailMessage } from './mailer.js';
 
-export const QUEUE_NAMES = { email: 'email', maintenance: 'maintenance' } as const;
+export const QUEUE_NAMES = {
+  email: 'email',
+  feedback: 'feedback',
+  maintenance: 'maintenance',
+} as const;
+
+export interface FeedbackJob {
+  sessionId: string;
+  requestId?: string;
+}
+
+export const FEEDBACK_ATTEMPTS = 3;
 
 export interface EmailJob {
   message: EmailMessage;
@@ -24,6 +35,7 @@ export function bullConnection(redisUrl: string): ConnectionOptions {
 
 export interface Queues {
   email: Queue<EmailJob>;
+  feedback: Queue<FeedbackJob>;
   close: () => Promise<void>;
 }
 
@@ -38,5 +50,20 @@ export function createQueues(redisUrl: string): Queues {
       removeOnFail: 5_000,
     },
   });
-  return { email, close: async () => void (await email.close()) };
+  const feedback = new Queue<FeedbackJob>(QUEUE_NAMES.feedback, {
+    connection,
+    defaultJobOptions: {
+      attempts: FEEDBACK_ATTEMPTS,
+      backoff: { type: 'exponential', delay: 5_000 },
+      removeOnComplete: 1_000,
+      removeOnFail: 10_000, // kept for review (dead letters)
+    },
+  });
+  return {
+    email,
+    feedback,
+    close: async () => {
+      await Promise.all([email.close(), feedback.close()]);
+    },
+  };
 }

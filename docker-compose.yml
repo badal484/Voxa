@@ -1,4 +1,4 @@
-# Local development services. Start with: pnpm db:up
+# Local development services. Start with: pnpm db:up (and pnpm livekit:up for voice)
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -22,5 +22,16 @@ services:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       retries: 10
+  # Voice rooms. --dev uses the API key "devkey" and secret "secret" (the .env.example defaults).
+  livekit:
+    image: livekit/livekit-server:v1.14
+    command: --dev --bind 0.0.0.0
+    ports:
+      - '7880:7880'
+      - '7881:7881'
+      - '50000-50100:50000-50100/udp'
+    environment:
+      LIVEKIT_RTC_PORT_RANGE_START: '50000'
+      LIVEKIT_RTC_PORT_RANGE_END: '50100'
 volumes:
   pgdata:

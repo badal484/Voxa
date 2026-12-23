@@ -23,6 +23,13 @@ const deps: Deps = {
   sendEmail: async (message, requestId) => {
     await queues.email.add('send', { message, ...(requestId ? { requestId } : {}) });
   },
+  enqueueFeedback: async (sessionId, requestId) => {
+    await queues.feedback.add(
+      'analyse',
+      { sessionId, ...(requestId ? { requestId } : {}) },
+      { jobId: sessionId },
+    );
+  },
   now: () => new Date(),
 };
 

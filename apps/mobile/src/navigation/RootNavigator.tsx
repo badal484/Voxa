@@ -1,6 +1,8 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CodeScreen } from '../features/auth/CodeScreen';
 import { EmailScreen } from '../features/auth/EmailScreen';
+import { ConversationScreen } from '../features/conversation/ConversationScreen';
+import { FeedbackScreen } from '../features/conversation/FeedbackScreen';
 import { AgeScreen } from '../features/onboarding/AgeScreen';
 import { DailyGoalScreen } from '../features/onboarding/DailyGoalScreen';
 import { GoalScreen } from '../features/onboarding/GoalScreen';
@@ -47,7 +49,19 @@ export function RootNavigator() {
           {() => <OnboardingStack signedIn={status === 'signedIn'} />}
         </Root.Screen>
       ) : (
-        <Root.Screen name="Main" component={MainTabs} />
+        <>
+          <Root.Screen name="Main" component={MainTabs} />
+          <Root.Screen
+            name="Conversation"
+            component={ConversationScreen}
+            options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+          />
+          <Root.Screen
+            name="Feedback"
+            component={FeedbackScreen}
+            options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+          />
+        </>
       )}
     </Root.Navigator>
   );

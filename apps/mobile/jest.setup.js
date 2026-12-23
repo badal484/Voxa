@@ -44,6 +44,7 @@ jest.mock('react-native-reanimated', () => {
     withTiming: identity,
     withDelay: (_ms, v) => v,
     withRepeat: identity,
+    cancelAnimation: () => {},
     withSequence: (...v) => v[v.length - 1],
     Easing: easing,
   };

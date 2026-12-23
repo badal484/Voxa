@@ -25,11 +25,13 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started
 
 ## Phase 1: Voice conversation end to end
 
-- ⬜ LiveKit setup, room token endpoint
-- ⬜ Voice agent worker: STT → LLM → TTS streaming with turn detection
-- ⬜ Conversation screen with orb states, captions, hints
-- ⬜ Session records and transcripts
-- ⬜ Post-session feedback job → 3 corrections → feedback screen
+- ✅ LiveKit setup, room token endpoint (`POST /v1/conversations`, agent dispatch in the token)
+- ✅ Voice agent worker (`apps/agent`): Deepgram STT → Claude → Cartesia TTS, streaming, audio turn detection, interruptions, idle and time-limit handling
+- ✅ Conversation screen with orb states, live captions, mute, end, countdown
+- ✅ Session records and transcripts (agent reports through `/internal/v1`)
+- ✅ Post-session feedback job → 3 corrections (with native-language explanations) → feedback screen
+- ⬜ In-call hints ("what can I say?") and text-chat fallback: moved to Phase 2
+- ⬜ Tested on real devices with real speech keys
 
 ## Phase 2: Learning engine
 

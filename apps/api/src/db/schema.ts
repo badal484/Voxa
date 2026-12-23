@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   smallint,
@@ -110,6 +111,95 @@ export const learnerProfiles = pgTable('learner_profiles', {
   ...timestamps,
 });
 
+export const conversationStatus = pgEnum('conversation_status', [
+  'created',
+  'active',
+  'completed',
+  'failed',
+  'abandoned',
+]);
+export const feedbackStatus = pgEnum('feedback_status', [
+  'pending',
+  'processing',
+  'ready',
+  'failed',
+  'skipped',
+]);
+export const correctionCategory = pgEnum('correction_category', [
+  'grammar',
+  'vocabulary',
+  'naturalness',
+  'pronunciation',
+  'fluency',
+]);
+
+export interface StoredTurn {
+  role: 'coach' | 'learner';
+  text: string;
+  atMs: number;
+  interrupted?: boolean;
+}
+
+export interface SessionStats {
+  learnerTurns: number;
+  learnerWords: number;
+  wordsPerMinute: number | null;
+}
+
+/** One voice conversation. The transcript is stored inline (small: under ~50 KB for 15 minutes). */
+export const conversationSessions = pgTable(
+  'conversation_sessions',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    scenarioId: varchar('scenario_id', { length: 64 }).notNull(),
+    status: conversationStatus('status').notNull().default('created'),
+    roomName: varchar('room_name', { length: 80 }).notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    durationSeconds: integer('duration_seconds'),
+    endedReason: varchar('ended_reason', { length: 32 }),
+    transcript: jsonb('transcript').$type<StoredTurn[]>(),
+    stats: jsonb('stats').$type<SessionStats>(),
+    feedbackStatus: feedbackStatus('feedback_status').notNull().default('pending'),
+    praise: varchar('praise', { length: 600 }),
+    ...timestamps,
+  },
+  (t) => [
+    index('conversation_sessions_user_created_idx').on(t.userId, t.createdAt),
+    index('conversation_sessions_status_idx').on(t.status, t.createdAt),
+  ],
+);
+
+/** The fixes produced for a session (at most 3, ordered by usefulness). */
+export const corrections = pgTable(
+  'corrections',
+  {
+    id: uuid('id').primaryKey(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => conversationSessions.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    position: smallint('position').notNull(),
+    category: correctionCategory('category').notNull(),
+    original: varchar('original', { length: 600 }).notNull(),
+    corrected: varchar('corrected', { length: 600 }).notNull(),
+    explanation: varchar('explanation', { length: 600 }).notNull(),
+    explanationNative: varchar('explanation_native', { length: 800 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('corrections_session_position_key').on(t.sessionId, t.position),
+    index('corrections_user_created_idx').on(t.userId, t.createdAt),
+  ],
+);
+
+export type ConversationSessionRow = typeof conversationSessions.$inferSelect;
+export type CorrectionRow = typeof corrections.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type LearnerProfileRow = typeof learnerProfiles.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;

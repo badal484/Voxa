@@ -21,6 +21,8 @@ export type MainTabParams = {
 export type RootStackParams = {
   Onboarding: NavigatorScreenParams<OnboardingStackParams>;
   Main: NavigatorScreenParams<MainTabParams>;
+  Conversation: { scenarioId: string };
+  Feedback: { sessionId: string; scenarioId: string };
 };
 
 declare global {

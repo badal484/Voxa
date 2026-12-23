@@ -1,11 +1,21 @@
-import { Queue, Worker } from 'bullmq';
-import { lt, or, isNotNull, and } from 'drizzle-orm';
+import Anthropic from '@anthropic-ai/sdk';
+import { Queue, UnrecoverableError, Worker } from 'bullmq';
+import { and, eq, isNotNull, lt, or } from 'drizzle-orm';
 import { loadEnv } from './config/env.js';
 import { createDatabase } from './db/client.js';
-import { otpCodes, refreshTokens } from './db/schema.js';
+import { conversationSessions, otpCodes, refreshTokens } from './db/schema.js';
 import { createMailer } from './infra/mailer.js';
-import { bullConnection, QUEUE_NAMES, type EmailJob } from './infra/queues.js';
+import {
+  bullConnection,
+  FEEDBACK_ATTEMPTS,
+  QUEUE_NAMES,
+  type EmailJob,
+  type FeedbackJob,
+} from './infra/queues.js';
 import { createLogger } from './lib/logger.js';
+import { PermanentFeedbackError } from './modules/feedback/analyzer.js';
+import { ClaudeFeedbackAnalyzer } from './modules/feedback/claude-analyzer.js';
+import { FeedbackService } from './modules/feedback/feedback.service.js';
 
 const env = loadEnv();
 const logger = createLogger(env).child({ process: 'worker' });
@@ -21,6 +31,34 @@ const emailWorker = new Worker<EmailJob>(
   },
   { connection, concurrency: 10 },
 );
+
+// Post-session feedback: Claude reads the transcript and picks the 3 most useful fixes.
+const feedback = new FeedbackService(
+  database.db,
+  new ClaudeFeedbackAnalyzer(new Anthropic(), {
+    model: env.FEEDBACK_MODEL,
+    effort: env.FEEDBACK_EFFORT,
+    logger,
+  }),
+  logger,
+);
+const feedbackWorker = new Worker<FeedbackJob>(
+  QUEUE_NAMES.feedback,
+  async (job) => {
+    try {
+      return await feedback.process(job.data.sessionId);
+    } catch (err) {
+      if (err instanceof PermanentFeedbackError) throw new UnrecoverableError(err.message);
+      throw err;
+    }
+  },
+  { connection, concurrency: 8 },
+);
+feedbackWorker.on('failed', (job, err) => {
+  if (!job) return;
+  const final = err instanceof UnrecoverableError || job.attemptsMade >= FEEDBACK_ATTEMPTS;
+  if (final) void feedback.markFailed(job.data.sessionId);
+});
 
 // Housekeeping: delete codes older than a day and refresh tokens dead for over 7 days.
 const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection });
@@ -47,12 +85,44 @@ const maintenanceWorker = new Worker(
         ),
       )
       .returning({ id: refreshTokens.id });
-    logger.info({ otps: otps.length, tokens: tokens.length }, 'cleanup done');
+    // Sessions whose learner never joined, and sessions whose agent vanished without reporting.
+    const abandoned = await database.db
+      .update(conversationSessions)
+      .set({ status: 'abandoned', feedbackStatus: 'skipped' })
+      .where(
+        and(
+          eq(conversationSessions.status, 'created'),
+          lt(conversationSessions.createdAt, new Date(Date.now() - 30 * 60_000)),
+        ),
+      )
+      .returning({ id: conversationSessions.id });
+    const stuck = await database.db
+      .update(conversationSessions)
+      .set({ status: 'failed', feedbackStatus: 'skipped', endedReason: 'agent_lost' })
+      .where(
+        and(
+          eq(conversationSessions.status, 'active'),
+          lt(
+            conversationSessions.startedAt,
+            new Date(Date.now() - (env.CONVERSATION_MAX_MINUTES + 15) * 60_000),
+          ),
+        ),
+      )
+      .returning({ id: conversationSessions.id });
+    logger.info(
+      {
+        otps: otps.length,
+        tokens: tokens.length,
+        abandoned: abandoned.length,
+        stuck: stuck.length,
+      },
+      'cleanup done',
+    );
   },
   { connection },
 );
 
-for (const w of [emailWorker, maintenanceWorker]) {
+for (const w of [emailWorker, feedbackWorker, maintenanceWorker]) {
   w.on('failed', (job, err) => logger.error({ jobId: job?.id, queue: w.name, err }, 'job failed'));
 }
 logger.info('worker started');
@@ -60,6 +130,7 @@ logger.info('worker started');
 async function shutdown() {
   await Promise.allSettled([
     emailWorker.close(),
+    feedbackWorker.close(),
     maintenanceWorker.close(),
     maintenanceQueue.close(),
   ]);

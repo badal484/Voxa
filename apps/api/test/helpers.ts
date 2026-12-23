@@ -12,6 +12,8 @@ export interface TestContext {
   app: ReturnType<typeof createApp>;
   deps: Deps;
   emails: EmailMessage[];
+  /** Session ids passed to enqueueFeedback. */
+  feedbackJobs: string[];
   clock: { now: Date; advance: (ms: number) => void };
   close: () => Promise<void>;
   reset: () => Promise<void>;
@@ -23,6 +25,10 @@ const BASE_ENV = {
   JWT_SECRET: 'test-jwt-secret-that-is-long-enough-1234567890',
   OTP_SECRET: 'test-otp-secret-that-is-long-enough-1234567890',
   OTP_RESEND_COOLDOWN_SECONDS: '0',
+  INTERNAL_API_KEY: 'test-internal-key-that-is-long-enough-123456',
+  LIVEKIT_URL: 'wss://livekit.test',
+  LIVEKIT_API_KEY: 'test-key',
+  LIVEKIT_API_SECRET: 'test-secret-that-is-long-enough-for-hs256-signing',
 };
 
 let shared: { database: Database; redis: Redis } | undefined;
@@ -34,6 +40,7 @@ export async function createTestContext(
   shared ??= { database: createDatabase(env.DATABASE_URL, 5), redis: createRedis(env.REDIS_URL) };
   const { database, redis } = shared;
   const emails: EmailMessage[] = [];
+  const feedbackJobs: string[] = [];
   const clock = {
     now: new Date(),
     advance(ms: number) {
@@ -47,17 +54,22 @@ export async function createTestContext(
     redis,
     rateLimiter: new RateLimiter(redis),
     sendEmail: async (m) => void emails.push(m),
+    enqueueFeedback: async (id) => void feedbackJobs.push(id),
     now: () => clock.now,
   };
   return {
     app: createApp(deps),
     deps,
     emails,
+    feedbackJobs,
     clock,
     async reset() {
       emails.length = 0;
+      feedbackJobs.length = 0;
       clock.now = new Date();
-      await database.pool.query('TRUNCATE users, otp_codes RESTART IDENTITY CASCADE');
+      await database.pool.query(
+        'TRUNCATE users, otp_codes, conversation_sessions, corrections RESTART IDENTITY CASCADE',
+      );
       await redis.flushdb();
     },
     async close() {

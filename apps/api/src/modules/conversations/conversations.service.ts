@@ -1,0 +1,249 @@
+import {
+  findScenario,
+  type AgentContext,
+  type CompleteSessionBody,
+  type ConversationDetail,
+  type ConversationSummary,
+  type CreateConversationResponse,
+} from '@voxa/shared';
+import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import type { Deps } from '../../container.js';
+import {
+  conversationSessions,
+  corrections,
+  learnerProfiles,
+  type ConversationSessionRow,
+} from '../../db/schema.js';
+import { createRoomToken, ROOM_TOKEN_TTL_SECONDS } from '../../infra/livekit.js';
+import { AppError } from '../../lib/errors.js';
+import { newId } from '../../lib/ids.js';
+import { cleanTranscript, hasEnoughSpeech, transcriptStats } from './transcript.js';
+
+const TEEN_BANDS = new Set(['under_13', '13_17']);
+
+function toSummary(s: ConversationSessionRow): ConversationSummary {
+  return {
+    id: s.id,
+    scenarioId: s.scenarioId,
+    status: s.status,
+    feedbackStatus: s.feedbackStatus,
+    startedAt: s.startedAt?.toISOString() ?? null,
+    endedAt: s.endedAt?.toISOString() ?? null,
+    durationSeconds: s.durationSeconds,
+    createdAt: s.createdAt.toISOString(),
+  };
+}
+
+export class ConversationsService {
+  constructor(private readonly deps: Deps) {}
+
+  /** Creates a session and a LiveKit token; joining the room dispatches the coach. */
+  async create(userId: string, scenarioId: string): Promise<CreateConversationResponse> {
+    const { db, env, now } = this.deps;
+    const scenario = findScenario(scenarioId);
+    if (!scenario) throw new AppError('NOT_FOUND', 'That conversation is not available');
+
+    const [profile] = await db
+      .select()
+      .from(learnerProfiles)
+      .where(eq(learnerProfiles.userId, userId));
+    if (!profile?.onboardingCompletedAt) {
+      throw new AppError(
+        'FORBIDDEN',
+        'Finish setting up your profile before your first conversation',
+      );
+    }
+
+    const dayStart = new Date(now());
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const [{ count } = { count: 0 }] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(conversationSessions)
+      .where(
+        and(eq(conversationSessions.userId, userId), gte(conversationSessions.createdAt, dayStart)),
+      );
+    if (count >= env.CONVERSATIONS_PER_DAY) {
+      throw new AppError(
+        'RATE_LIMITED',
+        "You've reached today's conversation limit. See you tomorrow!",
+      );
+    }
+
+    // A learner talks in one room at a time: close any session that never started.
+    await db
+      .update(conversationSessions)
+      .set({ status: 'abandoned', feedbackStatus: 'skipped' })
+      .where(
+        and(eq(conversationSessions.userId, userId), eq(conversationSessions.status, 'created')),
+      );
+
+    const id = newId();
+    const roomName = `conv_${id}`;
+    await db
+      .insert(conversationSessions)
+      .values({ id, userId, scenarioId, roomName, createdAt: now() });
+
+    const token = await createRoomToken(env, {
+      sessionId: id,
+      roomName,
+      userId,
+      displayName: profile.displayName,
+    });
+    return {
+      sessionId: id,
+      livekitUrl: env.LIVEKIT_URL,
+      token,
+      tokenExpiresAt: new Date(now().getTime() + ROOM_TOKEN_TTL_SECONDS * 1000).toISOString(),
+      maxMinutes: env.CONVERSATION_MAX_MINUTES,
+    };
+  }
+
+  async list(userId: string, limit: number): Promise<ConversationSummary[]> {
+    const rows = await this.deps.db
+      .select()
+      .from(conversationSessions)
+      .where(
+        and(
+          eq(conversationSessions.userId, userId),
+          inArray(conversationSessions.status, ['active', 'completed', 'failed']),
+        ),
+      )
+      .orderBy(desc(conversationSessions.createdAt))
+      .limit(limit);
+    return rows.map(toSummary);
+  }
+
+  async get(userId: string, sessionId: string): Promise<ConversationDetail> {
+    const { db } = this.deps;
+    const [s] = await db
+      .select()
+      .from(conversationSessions)
+      .where(and(eq(conversationSessions.id, sessionId), eq(conversationSessions.userId, userId)));
+    if (!s) throw new AppError('NOT_FOUND', 'Conversation not found');
+    const fixes =
+      s.feedbackStatus === 'ready'
+        ? await db
+            .select()
+            .from(corrections)
+            .where(eq(corrections.sessionId, s.id))
+            .orderBy(asc(corrections.position))
+        : [];
+    return {
+      ...toSummary(s),
+      praise: s.praise,
+      transcript: s.transcript ?? [],
+      stats: s.stats ?? null,
+      corrections: fixes.map((c) => ({
+        id: c.id,
+        position: c.position,
+        category: c.category,
+        original: c.original,
+        corrected: c.corrected,
+        explanation: c.explanation,
+        explanationNative: c.explanationNative,
+      })),
+    };
+  }
+
+  // ---- Called by the voice agent ----
+
+  private async requireSession(sessionId: string): Promise<ConversationSessionRow> {
+    const [s] = await this.deps.db
+      .select()
+      .from(conversationSessions)
+      .where(eq(conversationSessions.id, sessionId));
+    if (!s) throw new AppError('NOT_FOUND', 'Session not found');
+    return s;
+  }
+
+  /** What the coach needs to personalise the conversation. Marks the session active. */
+  async agentContext(sessionId: string): Promise<AgentContext> {
+    const { db, env, now } = this.deps;
+    const s = await this.requireSession(sessionId);
+    if (s.status !== 'created' && s.status !== 'active') {
+      throw new AppError('CONFLICT', 'Session has already ended');
+    }
+    if (s.status === 'created') {
+      await db
+        .update(conversationSessions)
+        .set({ status: 'active', startedAt: now() })
+        .where(
+          and(eq(conversationSessions.id, sessionId), eq(conversationSessions.status, 'created')),
+        );
+    }
+    const [profile] = await db
+      .select()
+      .from(learnerProfiles)
+      .where(eq(learnerProfiles.userId, s.userId));
+    const recent = await db
+      .select({ original: corrections.original, corrected: corrections.corrected })
+      .from(corrections)
+      .where(eq(corrections.userId, s.userId))
+      .orderBy(desc(corrections.createdAt))
+      .limit(5);
+    return {
+      sessionId: s.id,
+      scenarioId: s.scenarioId,
+      maxMinutes: env.CONVERSATION_MAX_MINUTES,
+      learner: {
+        displayName: profile?.displayName ?? null,
+        nativeLanguage: profile?.nativeLanguage ?? null,
+        goal: profile?.goal ?? null,
+        jobTitle: profile?.jobTitle ?? null,
+        cefrLevel: profile?.cefrLevel ?? null,
+        correctionStyle: profile?.correctionStyle ?? 'balanced',
+        teenMode: profile?.ageBand ? TEEN_BANDS.has(profile.ageBand) : false,
+      },
+      recentCorrections: recent,
+    };
+  }
+
+  /**
+   * Saves the transcript and queues feedback. Safe to call twice: the second call is ignored,
+   * so an agent retry after a timeout can't create duplicate feedback.
+   */
+  async complete(
+    sessionId: string,
+    body: CompleteSessionBody,
+    requestId?: string,
+  ): Promise<{ queued: boolean }> {
+    const { db, now } = this.deps;
+    const s = await this.requireSession(sessionId);
+    if (s.status !== 'created' && s.status !== 'active') return { queued: false };
+
+    const startedAt = s.startedAt ?? new Date(body.startedAt);
+    const endedAt = new Date(body.endedAt);
+    const durationSeconds = Math.max(
+      0,
+      Math.round((endedAt.getTime() - startedAt.getTime()) / 1000),
+    );
+    const transcript = cleanTranscript(body.transcript);
+    const stats = transcriptStats(transcript, durationSeconds);
+    const enough = hasEnoughSpeech(stats);
+    const failed = body.endedReason === 'agent_error' && !enough;
+
+    const updated = await db
+      .update(conversationSessions)
+      .set({
+        status: failed ? 'failed' : 'completed',
+        startedAt,
+        endedAt: endedAt > now() ? now() : endedAt,
+        durationSeconds,
+        endedReason: body.endedReason,
+        transcript,
+        stats,
+        feedbackStatus: enough ? 'pending' : 'skipped',
+      })
+      .where(
+        and(
+          eq(conversationSessions.id, sessionId),
+          inArray(conversationSessions.status, ['created', 'active']),
+        ),
+      )
+      .returning({ id: conversationSessions.id });
+
+    if (updated.length === 0 || !enough) return { queued: false };
+    await this.deps.enqueueFeedback(sessionId, requestId);
+    return { queued: true };
+  }
+}

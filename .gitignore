@@ -22,3 +22,6 @@ apps/mobile/vendor/bundle/
 *.p12
 *.mobileprovision
 .xcode.env.local
+
+# Redis snapshots from local runs
+dump.rdb

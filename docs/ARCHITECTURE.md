@@ -96,13 +96,13 @@ flowchart LR
   WK --> PUSH & MAIL
 ```
 
-**Three runtime processes, one codebase.** The API server, the voice agent workers and the job workers all live in `apps/api` and share modules, but run as separate processes so each can scale on its own:
+**Three runtime processes.** The API server and the job workers live in `apps/api` and share modules. The voice agent is its own app, `apps/agent`, with no database access: it reads the learner's context from the API and reports the finished session back through internal endpoints (`/internal/v1`, service key). See ADR 0005.
 
 | Process  | Entry point              | Scales with               |
 | -------- | ------------------------ | ------------------------- |
-| `api`    | `src/server.ts`          | HTTP requests             |
-| `agent`  | `src/agent.ts` (Phase 1) | Concurrent voice sessions |
-| `worker` | `src/worker.ts`          | Queue depth               |
+| `api`    | `apps/api/src/server.ts` | HTTP requests             |
+| `worker` | `apps/api/src/worker.ts` | Queue depth               |
+| `agent`  | `apps/agent/src/main.ts` | Concurrent voice sessions |
 
 This is a **modular monolith**: clear module boundaries now, the option to split a module into its own service later only if it needs to scale or deploy differently. Microservices on day one would slow a small team down for no gain.
 
@@ -111,7 +111,8 @@ This is a **modular monolith**: clear module boundaries now, the option to split
 ```
 voxa/
 ├── apps/
-│   ├── api/            Express API, voice agent and job workers
+│   ├── api/            Express API and job workers
+│   ├── agent/          Voice agent worker (LiveKit Agents + Claude)
 │   ├── mobile/         React Native CLI app (iOS + Android)
 │   └── admin/          Admin panel (React + Vite) — Phase 3
 ├── packages/
