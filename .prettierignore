@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+**/ios/Pods
+**/android/build
+**/drizzle/meta
+docs/product

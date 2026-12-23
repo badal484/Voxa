@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { cefrLevelSchema } from './cefr.js';
+import { NATIVE_LANGUAGE_CODES } from './languages.js';
+
+export const GOALS = [
+  'job_interview',
+  'work',
+  'study_abroad',
+  'travel',
+  'exam',
+  'daily_life',
+] as const;
+export const goalSchema = z.enum(GOALS);
+export type Goal = z.infer<typeof goalSchema>;
+
+export const AGE_BANDS = ['under_13', '13_17', '18_24', '25_34', '35_49', '50_plus'] as const;
+export const ageBandSchema = z.enum(AGE_BANDS);
+export type AgeBand = z.infer<typeof ageBandSchema>;
+
+export const CORRECTION_STYLES = ['gentle', 'balanced', 'strict'] as const;
+export const correctionStyleSchema = z.enum(CORRECTION_STYLES);
+
+export const COACHES = ['maya', 'arjun', 'grace'] as const;
+export const coachSchema = z.enum(COACHES);
+
+export const DAILY_MINUTES = [5, 10, 15, 25] as const;
+
+/** "HH:MM" 24-hour local time. */
+const localTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM');
+
+export const learnerProfileSchema = z.object({
+  displayName: z.string().trim().min(1).max(60).nullable(),
+  nativeLanguage: z.enum(NATIVE_LANGUAGE_CODES).nullable(),
+  ageBand: ageBandSchema.nullable(),
+  goal: goalSchema.nullable(),
+  jobTitle: z.string().trim().max(80).nullable(),
+  dailyMinutes: z.union(DAILY_MINUTES.map((m) => z.literal(m))).nullable(),
+  reminderTime: localTimeSchema.nullable(),
+  timezone: z.string().max(64).nullable(),
+  coach: coachSchema,
+  correctionStyle: correctionStyleSchema,
+  cefrLevel: cefrLevelSchema.nullable(),
+  score: z.number().int().min(0).max(100).nullable(),
+  onboardingCompletedAt: z.iso.datetime().nullable(),
+});
+export type LearnerProfile = z.infer<typeof learnerProfileSchema>;
+
+export const meSchema = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  createdAt: z.iso.datetime(),
+  /** Derived: under-18 accounts get teen mode (no offers, no public sharing). */
+  teenMode: z.boolean(),
+  profile: learnerProfileSchema,
+});
+export type Me = z.infer<typeof meSchema>;
+
+/** Fields a learner can change. Level and score are set by assessments, never by the client. */
+export const updateProfileBodySchema = learnerProfileSchema
+  .omit({ cefrLevel: true, score: true, onboardingCompletedAt: true })
+  .partial()
+  .extend({ completeOnboarding: z.boolean().optional() })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' });
+export type UpdateProfileBody = z.infer<typeof updateProfileBodySchema>;

@@ -1,0 +1,47 @@
+import { createServer } from 'node:http';
+import { createApp } from './app.js';
+import { loadEnv } from './config/env.js';
+import type { Deps } from './container.js';
+import { createDatabase } from './db/client.js';
+import { RateLimiter } from './infra/rate-limit.js';
+import { createQueues } from './infra/queues.js';
+import { createRedis } from './infra/redis.js';
+import { createLogger } from './lib/logger.js';
+
+const env = loadEnv();
+const logger = createLogger(env);
+const database = createDatabase(env.DATABASE_URL, env.DATABASE_POOL_MAX);
+const redis = createRedis(env.REDIS_URL);
+const queues = createQueues(env.REDIS_URL);
+
+const deps: Deps = {
+  env,
+  logger,
+  db: database.db,
+  redis,
+  rateLimiter: new RateLimiter(redis),
+  sendEmail: async (message, requestId) => {
+    await queues.email.add('send', { message, ...(requestId ? { requestId } : {}) });
+  },
+  now: () => new Date(),
+};
+
+const server = createServer(createApp(deps));
+server.keepAliveTimeout = 65_000; // longer than typical load balancer idle timeout
+server.listen(env.PORT, () => logger.info({ port: env.PORT }, 'API listening'));
+
+let shuttingDown = false;
+async function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, 'shutting down');
+  const force = setTimeout(() => process.exit(1), 15_000);
+  force.unref();
+  server.close(async () => {
+    await Promise.allSettled([database.close(), queues.close(), redis.quit()]);
+    process.exit(0);
+  });
+}
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('unhandledRejection', (err) => logger.error({ err }, 'unhandled rejection'));

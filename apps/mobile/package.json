@@ -1,0 +1,56 @@
+{
+  "name": "@voxa/mobile",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "ios:clear-prebuild-caches": "rm -rf $HOME/Library/Caches/ReactNative",
+    "start": "react-native start",
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "link-assets": "react-native-asset"
+  },
+  "dependencies": {
+    "@react-navigation/bottom-tabs": "^7.24.0",
+    "@react-navigation/native": "^7.5.5",
+    "@react-navigation/native-stack": "^7.22.0",
+    "@tanstack/react-query": "^5.108.9",
+    "@voxa/shared": "workspace:*",
+    "react": "19.3.0",
+    "react-native": "0.89.1",
+    "react-native-keychain": "^11.0.0",
+    "react-native-mmkv": "^4.3.2",
+    "react-native-nitro-modules": "^0.37.2",
+    "react-native-reanimated": "^4.9.0",
+    "react-native-safe-area-context": "^5.5.2",
+    "react-native-screens": "^4.31.0",
+    "react-native-svg": "^15.16.2",
+    "react-native-worklets": "^0.15.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/plugin-transform-export-namespace-from": "^8.1.5",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "21.1.2",
+    "@react-native/babel-preset": "0.89.1",
+    "@react-native/community-cli-plugin": "0.89.1",
+    "@react-native/jest-preset": "0.89.1",
+    "@react-native/metro-config": "0.89.1",
+    "@react-native/typescript-config": "0.89.1",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^29.5.13",
+    "@types/react": "^19.2.0",
+    "@types/react-test-renderer": "^19.1.0",
+    "jest": "^29.6.3",
+    "react-native-asset": "^2.3.0",
+    "react-test-renderer": "19.3.0",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">= 22.11.0"
+  }
+}

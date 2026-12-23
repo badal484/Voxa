@@ -1,0 +1,78 @@
+import { z } from 'zod';
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().positive().default(4000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z.url(),
+    DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+    REDIS_URL: z.url(),
+    JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+    JWT_KEY_ID: z.string().min(1).default('k1'),
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(15 * 60),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+    OTP_SECRET: z.string().min(32, 'OTP_SECRET must be at least 32 characters'),
+    OTP_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(10 * 60),
+    OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+    OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().nonnegative().default(60),
+    CORS_ORIGINS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
+    EMAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
+    EMAIL_FROM: z.string().default('Voxa <hello@example.com>'),
+    RESEND_API_KEY: z.string().optional(),
+    TRUST_PROXY: z.coerce.number().int().nonnegative().default(1),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production') {
+      if (env.EMAIL_PROVIDER === 'console')
+        ctx.addIssue({
+          code: 'custom',
+          path: ['EMAIL_PROVIDER'],
+          message: 'console email is not allowed in production',
+        });
+      if (env.JWT_SECRET.startsWith('change-me') || env.OTP_SECRET.startsWith('change-me'))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['JWT_SECRET'],
+          message: 'replace the example secrets',
+        });
+    }
+    if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RESEND_API_KEY'],
+        message: 'required when EMAIL_PROVIDER=resend',
+      });
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Parse and validate the environment once at start-up; fail fast with a readable message. */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    const lines = result.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${lines}`);
+  }
+  return result.data;
+}

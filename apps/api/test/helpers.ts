@@ -1,0 +1,88 @@
+import { pino } from 'pino';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { loadEnv, type Env } from '../src/config/env.js';
+import type { Deps } from '../src/container.js';
+import { createDatabase, type Database } from '../src/db/client.js';
+import type { EmailMessage } from '../src/infra/mailer.js';
+import { RateLimiter } from '../src/infra/rate-limit.js';
+import { createRedis, type Redis } from '../src/infra/redis.js';
+
+export interface TestContext {
+  app: ReturnType<typeof createApp>;
+  deps: Deps;
+  emails: EmailMessage[];
+  clock: { now: Date; advance: (ms: number) => void };
+  close: () => Promise<void>;
+  reset: () => Promise<void>;
+}
+
+const BASE_ENV = {
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'silent',
+  JWT_SECRET: 'test-jwt-secret-that-is-long-enough-1234567890',
+  OTP_SECRET: 'test-otp-secret-that-is-long-enough-1234567890',
+  OTP_RESEND_COOLDOWN_SECONDS: '0',
+};
+
+let shared: { database: Database; redis: Redis } | undefined;
+
+export async function createTestContext(
+  envOverrides: Record<string, string> = {},
+): Promise<TestContext> {
+  const env: Env = loadEnv({ ...process.env, ...BASE_ENV, ...envOverrides });
+  shared ??= { database: createDatabase(env.DATABASE_URL, 5), redis: createRedis(env.REDIS_URL) };
+  const { database, redis } = shared;
+  const emails: EmailMessage[] = [];
+  const clock = {
+    now: new Date(),
+    advance(ms: number) {
+      clock.now = new Date(clock.now.getTime() + ms);
+    },
+  };
+  const deps: Deps = {
+    env,
+    logger: pino({ level: 'silent' }),
+    db: database.db,
+    redis,
+    rateLimiter: new RateLimiter(redis),
+    sendEmail: async (m) => void emails.push(m),
+    now: () => clock.now,
+  };
+  return {
+    app: createApp(deps),
+    deps,
+    emails,
+    clock,
+    async reset() {
+      emails.length = 0;
+      clock.now = new Date();
+      await database.pool.query('TRUNCATE users, otp_codes RESTART IDENTITY CASCADE');
+      await redis.flushdb();
+    },
+    async close() {
+      if (shared) {
+        await shared.database.close();
+        await shared.redis.quit();
+        shared = undefined;
+      }
+    },
+  };
+}
+
+export function lastCode(ctx: TestContext): string {
+  const m = ctx.emails.at(-1);
+  const code = m?.text.match(/\b(\d{6})\b/)?.[1];
+  if (!code) throw new Error('no code email was sent');
+  return code;
+}
+
+/** Full sign-in: request a code, read it from the captured email, verify it. */
+export async function signIn(ctx: TestContext, email = 'priya@example.com') {
+  await request(ctx.app).post('/v1/auth/email/request-code').send({ email }).expect(202);
+  const res = await request(ctx.app)
+    .post('/v1/auth/email/verify')
+    .send({ email, code: lastCode(ctx), device: { platform: 'android', appVersion: '1.0.0' } })
+    .expect(200);
+  return res.body as { accessToken: string; refreshToken: string; isNewUser: boolean };
+}

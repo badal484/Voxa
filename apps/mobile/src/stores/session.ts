@@ -1,0 +1,70 @@
+import type { AuthResponse, Me } from '@voxa/shared';
+import { create } from 'zustand';
+import { api, apiClient, onSessionEnded } from '../services/api';
+import { keychainTokenStore } from '../services/auth/keychainTokenStore';
+import { ApiClientError } from '../services/api/errors';
+import { onboardingPayload, useOnboarding } from './onboarding';
+
+type Status = 'booting' | 'signedOut' | 'signedIn';
+
+interface SessionState {
+  status: Status;
+  me: Me | null;
+  boot: () => Promise<void>;
+  signIn: (auth: AuthResponse) => Promise<void>;
+  setMe: (me: Me) => void;
+  finishOnboarding: () => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
+export const useSession = create<SessionState>()((set) => ({
+  status: 'booting',
+  me: null,
+
+  /** On launch: resume the saved session if there is one. Works offline with a cached profile later. */
+  async boot() {
+    if (!(await apiClient.hasStoredSession())) return set({ status: 'signedOut' });
+    try {
+      const me = await api.me();
+      set({ status: 'signedIn', me });
+    } catch (err) {
+      // Offline at launch: keep the session; screens show cached data and retry.
+      if (err instanceof ApiClientError && (err.code === 'NETWORK' || err.code === 'TIMEOUT')) {
+        set({ status: 'signedIn' });
+      } else {
+        await apiClient.clearSession();
+        set({ status: 'signedOut', me: null });
+      }
+    }
+  },
+
+  async signIn(auth) {
+    await apiClient.setSession(auth);
+    let me = await api.me();
+    if (!me.profile.onboardingCompletedAt) {
+      const payload = onboardingPayload(useOnboarding.getState());
+      if (payload) me = await api.updateProfile(payload);
+    }
+    if (me.profile.onboardingCompletedAt) useOnboarding.getState().reset();
+    set({ status: 'signedIn', me });
+  },
+
+  setMe: (me) => set({ me }),
+
+  async finishOnboarding() {
+    const payload = onboardingPayload(useOnboarding.getState());
+    if (!payload) throw new Error('Onboarding answers are incomplete');
+    const me = await api.updateProfile(payload);
+    useOnboarding.getState().reset();
+    set({ me });
+  },
+
+  async signOut() {
+    const refreshToken = await keychainTokenStore.getRefreshToken();
+    if (refreshToken) await api.logout(refreshToken).catch(() => undefined); // best effort
+    await apiClient.clearSession();
+    set({ status: 'signedOut', me: null });
+  },
+}));
+
+onSessionEnded(() => useSession.setState({ status: 'signedOut', me: null }));

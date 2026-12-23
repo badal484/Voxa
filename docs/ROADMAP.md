@@ -1,0 +1,49 @@
+# Roadmap
+
+Status of each build phase. Details for each step are in [`product/BLUEPRINT.md`](product/BLUEPRINT.md) section 10, [`product/LEARNING_ENGINE.md`](product/LEARNING_ENGINE.md) section 14 and [`product/ADMIN_NOTIFICATIONS_OFFERS.md`](product/ADMIN_NOTIFICATIONS_OFFERS.md) section 6. Designs: the Voxa design canvas (87 boards).
+
+Legend: ✅ done · 🟡 in progress · ⬜ not started
+
+## Phase 0: Foundation
+
+- ✅ System design (`docs/ARCHITECTURE.md`) and decision records
+- ✅ Monorepo: pnpm workspaces, TypeScript, ESLint, Prettier, CI
+- ✅ `packages/shared`: API contracts (Zod), design tokens, CEFR helpers
+- ✅ API core: config, logging, errors, request ids, security headers, rate limiting
+- ✅ Database: Drizzle schema + first migration (users, identities, OTP, refresh tokens, learner profiles)
+- ✅ Auth: email code sign-in, JWT access tokens, rotating refresh tokens with reuse detection, sign-out
+- ✅ Users: `GET/PATCH /v1/me`, onboarding answers
+- ✅ Integration tests against real Postgres and Redis
+- ✅ Mobile app shell: React Native CLI, navigation, theme from design tokens, API client with token refresh
+- ✅ Mobile screens: animated splash, welcome, onboarding (first language, age, goal, daily time), email code sign-in, home, profile with sign-out and account deletion
+- ✅ Mobile checks: typecheck, unit and screen tests, production JS bundles for Android and iOS build with Metro
+- ⬜ Parent consent flow for under-13 learners (the age screen blocks them for now)
+- ⬜ Daily reminder time picker and local notifications
+- ⬜ Offline cache for the profile (TanStack Query persistence)
+- ⬜ Apple and Google sign-in (needs developer accounts and keys)
+- ⬜ Android/iOS native builds verified on devices (needs a Mac for iOS, Android SDK locally)
+
+## Phase 1: Voice conversation end to end
+
+- ⬜ LiveKit setup, room token endpoint
+- ⬜ Voice agent worker: STT → LLM → TTS streaming with turn detection
+- ⬜ Conversation screen with orb states, captions, hints
+- ⬜ Session records and transcripts
+- ⬜ Post-session feedback job → 3 corrections → feedback screen
+
+## Phase 2: Learning engine
+
+- ⬜ Skill graph + placement test (IRT)
+- ⬜ Mastery tracking, FSRS notebook, planner
+- ⬜ Score, check-ins, progress screens, coach memory
+
+## Phase 3: Business and operations
+
+- ⬜ RevenueCat purchases, entitlements, paywall
+- ⬜ Push notifications with gatekeeper, journeys
+- ⬜ Admin panel: users, content, campaigns, offers, audit log
+
+## Phase 4: Hardening and launch
+
+- ⬜ Load tests, AI eval sets, security review
+- ⬜ Store listings, staged rollout

@@ -1,0 +1,92 @@
+# Voxa
+
+An AI English speaking coach. Learners talk out loud with a patient coach who knows their goal, finds the 3 mistakes that matter most, and explains them in the learner's first language.
+
+- **Mobile:** React Native (CLI, New Architecture, Hermes), TypeScript
+- **API:** Node.js 22, Express 5, PostgreSQL 16 (Drizzle), Redis, BullMQ
+- **Voice (Phase 1):** LiveKit with a streaming speech → LLM → speech pipeline
+
+## Documentation
+
+| Document                                                                                 | What it covers                                                              |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                                             | Full system design: services, data model, voice pipeline, security, scaling |
+| [docs/adr/](docs/adr/)                                                                   | Architecture decision records                                               |
+| [docs/ROADMAP.md](docs/ROADMAP.md)                                                       | Build phases and status                                                     |
+| [docs/product/BLUEPRINT.md](docs/product/BLUEPRINT.md)                                   | Product, business model, edge cases                                         |
+| [docs/product/LEARNING_ENGINE.md](docs/product/LEARNING_ENGINE.md)                       | Placement, skill graph, mastery, planning                                   |
+| [docs/product/ADMIN_NOTIFICATIONS_OFFERS.md](docs/product/ADMIN_NOTIFICATIONS_OFFERS.md) | Admin panel, notifications, offers                                          |
+
+## Repository layout
+
+```
+apps/
+  api/        Express API and background worker
+  mobile/     React Native app (iOS + Android)
+packages/
+  shared/     API contracts (Zod), design tokens, CEFR helpers: used by api and mobile
+docs/         Architecture, decisions, roadmap, product specs
+```
+
+## Getting started
+
+Requirements: Node 22, pnpm 10 (`corepack enable`), Docker. For the app: Android Studio with an emulator, and on macOS Xcode with CocoaPods.
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm db:up
+```
+
+```bash
+cp apps/api/.env.example apps/api/.env
+```
+
+```bash
+pnpm db:migrate
+```
+
+Run the API and the worker (the worker sends emails; in development the sign-in code is printed in its log):
+
+```bash
+pnpm dev:api
+```
+
+```bash
+pnpm dev:worker
+```
+
+Run the app:
+
+```bash
+pnpm mobile
+```
+
+```bash
+pnpm --filter @voxa/mobile android
+```
+
+On iOS, install pods once with `cd apps/mobile/ios && bundle install && bundle exec pod install`, then run `pnpm --filter @voxa/mobile ios`.
+
+## Checks
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test
+```
+
+API tests need Postgres and Redis running (`pnpm db:up`). They use the `voxa_test` database and Redis database 15; create the database once with `docker compose exec postgres createdb -U voxa voxa_test`.
+
+## API at a glance
+
+| Method | Path                            | Purpose                                  |
+| ------ | ------------------------------- | ---------------------------------------- |
+| POST   | `/v1/auth/email/request-code`   | Email a 6-digit sign-in code             |
+| POST   | `/v1/auth/email/verify`         | Exchange the code for tokens             |
+| POST   | `/v1/auth/refresh`              | Rotate the refresh token                 |
+| POST   | `/v1/auth/logout`               | Revoke the session                       |
+| GET    | `/v1/me`                        | Current user and learner profile         |
+| PATCH  | `/v1/me/profile`                | Update profile, complete onboarding      |
+| DELETE | `/v1/me`                        | Schedule account deletion (30-day grace) |
+| GET    | `/health/live`, `/health/ready` | Liveness and readiness                   |

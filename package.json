@@ -1,0 +1,29 @@
+{
+  "name": "voxa",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @voxa/api dev",
+    "dev:worker": "pnpm --filter @voxa/api dev:worker",
+    "mobile": "pnpm --filter @voxa/mobile start",
+    "db:up": "docker compose up -d postgres redis",
+    "db:migrate": "pnpm --filter @voxa/api db:migrate",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "type": "module"
+}

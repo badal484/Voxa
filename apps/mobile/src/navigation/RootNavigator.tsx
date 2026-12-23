@@ -1,0 +1,54 @@
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { CodeScreen } from '../features/auth/CodeScreen';
+import { EmailScreen } from '../features/auth/EmailScreen';
+import { AgeScreen } from '../features/onboarding/AgeScreen';
+import { DailyGoalScreen } from '../features/onboarding/DailyGoalScreen';
+import { GoalScreen } from '../features/onboarding/GoalScreen';
+import { NativeLanguageScreen } from '../features/onboarding/NativeLanguageScreen';
+import { WelcomeScreen } from '../features/onboarding/WelcomeScreen';
+import { useSession } from '../stores/session';
+import { MainTabs } from './MainTabs';
+import type { OnboardingStackParams, RootStackParams } from './types';
+
+const Root = createNativeStackNavigator<RootStackParams>();
+const Onboarding = createNativeStackNavigator<OnboardingStackParams>();
+
+function OnboardingStack({ signedIn }: { signedIn: boolean }) {
+  return (
+    <Onboarding.Navigator
+      initialRouteName={signedIn ? 'NativeLanguage' : 'Welcome'}
+      screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+    >
+      {!signedIn && <Onboarding.Screen name="Welcome" component={WelcomeScreen} />}
+      <Onboarding.Screen name="NativeLanguage" component={NativeLanguageScreen} />
+      <Onboarding.Screen name="Age" component={AgeScreen} />
+      <Onboarding.Screen name="Goal" component={GoalScreen} />
+      <Onboarding.Screen name="DailyGoal" component={DailyGoalScreen} />
+      {!signedIn && <Onboarding.Screen name="Email" component={EmailScreen} />}
+      {!signedIn && <Onboarding.Screen name="Code" component={CodeScreen} />}
+    </Onboarding.Navigator>
+  );
+}
+
+/**
+ * Which part of the app to show is derived from session state alone, so signing in or out
+ * anywhere (including a revoked token) moves the user to the right place automatically.
+ */
+export function RootNavigator() {
+  const status = useSession((s) => s.status);
+  const me = useSession((s) => s.me);
+  const needsOnboarding =
+    status !== 'signedIn' || (me !== null && !me.profile.onboardingCompletedAt);
+
+  return (
+    <Root.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
+      {needsOnboarding ? (
+        <Root.Screen name="Onboarding">
+          {() => <OnboardingStack signedIn={status === 'signedIn'} />}
+        </Root.Screen>
+      ) : (
+        <Root.Screen name="Main" component={MainTabs} />
+      )}
+    </Root.Navigator>
+  );
+}

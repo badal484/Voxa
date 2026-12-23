@@ -1,0 +1,18 @@
+import type { Env } from './config/env.js';
+import type { Db } from './db/client.js';
+import type { Logger } from './lib/logger.js';
+import type { Redis } from './infra/redis.js';
+import type { RateLimiter } from './infra/rate-limit.js';
+import type { EmailMessage } from './infra/mailer.js';
+
+/** Everything a request handler may need. Built once in server.ts, replaced with fakes in tests. */
+export interface Deps {
+  env: Env;
+  logger: Logger;
+  db: Db;
+  redis: Redis;
+  rateLimiter: RateLimiter;
+  /** Delivers an email; in production this enqueues a job for the worker. */
+  sendEmail: (message: EmailMessage, requestId?: string) => Promise<void>;
+  now: () => Date;
+}
