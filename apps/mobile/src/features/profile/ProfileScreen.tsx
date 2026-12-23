@@ -1,3 +1,4 @@
+import { useNavigation } from '@react-navigation/native';
 import { findLanguage } from '@voxa/shared';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Button } from '../../components/Button';
@@ -24,6 +25,7 @@ export function ProfileScreen() {
   const me = useSession((s) => s.me);
   const signOut = useSession((s) => s.signOut);
   const p = me?.profile;
+  const navigation = useNavigation();
 
   function confirmDelete() {
     Alert.alert(en.profile.deleteConfirmTitle, en.profile.deleteConfirmBody, [
@@ -56,6 +58,11 @@ export function ProfileScreen() {
         <Row label="Daily goal" value={p?.dailyMinutes ? `${p.dailyMinutes} min` : '—'} />
         <Row label="Coach" value={p?.coach ? p.coach[0]!.toUpperCase() + p.coach.slice(1) : '—'} />
       </View>
+      <Button
+        kind="secondary"
+        label={en.memories.open}
+        onPress={() => navigation.navigate('Memories')}
+      />
       <Button kind="secondary" label={en.profile.signOut} onPress={signOut} />
       <Button kind="ghost" label={en.profile.deleteAccount} onPress={confirmDelete} />
     </Screen>

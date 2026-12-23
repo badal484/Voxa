@@ -13,6 +13,8 @@ interface SessionState {
   boot: () => Promise<void>;
   signIn: (auth: AuthResponse) => Promise<void>;
   setMe: (me: Me) => void;
+  /** Reloads the profile (after a test changes the level). Failures keep the old one. */
+  refreshMe: () => Promise<void>;
   finishOnboarding: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -50,6 +52,13 @@ export const useSession = create<SessionState>()((set) => ({
   },
 
   setMe: (me) => set({ me }),
+  refreshMe: async () => {
+    try {
+      set({ me: await api.me() });
+    } catch {
+      // Offline or signed out: the old profile stays until the next launch.
+    }
+  },
 
   async finishOnboarding() {
     const payload = onboardingPayload(useOnboarding.getState());

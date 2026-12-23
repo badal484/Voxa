@@ -1,5 +1,14 @@
 import type {
+  AssessmentDetail,
+  AssessmentKind,
   AuthResponse,
+  CreateAssessmentResponse,
+  Memory,
+  Notebook,
+  NotebookCard,
+  Progress,
+  ReviewBody,
+  TodayPlan,
   ConversationDetail,
   ConversationSummary,
   CreateConversationResponse,
@@ -57,6 +66,28 @@ export const api = {
   conversation: (id: string) => apiClient.request<ConversationDetail>(`/v1/conversations/${id}`),
   conversations: () =>
     apiClient.request<{ items: ConversationSummary[] }>('/v1/conversations?limit=20'),
+  rateConversation: (id: string, confidence: number) =>
+    apiClient.request<void>(`/v1/conversations/${id}/rating`, {
+      method: 'POST',
+      body: { confidence },
+    }),
+  startAssessment: (kind: AssessmentKind, selfRating?: number) =>
+    apiClient.request<CreateAssessmentResponse>('/v1/assessments', {
+      method: 'POST',
+      body: selfRating ? { kind, selfRating } : { kind },
+    }),
+  assessment: (id: string) => apiClient.request<AssessmentDetail>(`/v1/assessments/${id}`),
+  today: () => apiClient.request<TodayPlan>('/v1/plan/today'),
+  progress: () => apiClient.request<Progress>('/v1/progress'),
+  notebook: () => apiClient.request<Notebook>('/v1/notebook'),
+  reviewCard: (id: string, rating: ReviewBody['rating']) =>
+    apiClient.request<NotebookCard>(`/v1/notebook/${id}/review`, {
+      method: 'POST',
+      body: { rating },
+    }),
+  memories: () => apiClient.request<{ items: Memory[] }>('/v1/memories'),
+  forgetMemory: (id: string) => apiClient.request<void>(`/v1/memories/${id}`, { method: 'DELETE' }),
+  forgetAllMemories: () => apiClient.request<void>('/v1/memories', { method: 'DELETE' }),
   deleteAccount: () =>
     apiClient.request<{ deletionScheduled: true; graceDays: number }>('/v1/me', {
       method: 'DELETE',

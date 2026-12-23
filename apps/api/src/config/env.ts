@@ -54,6 +54,9 @@ const envSchema = z
     // Post-session feedback (worker). The Claude SDK reads ANTHROPIC_API_KEY itself.
     FEEDBACK_MODEL: z.string().min(1).default('claude-opus-5-6'),
     FEEDBACK_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('high'),
+    // Scores each spoken placement answer while the learner waits: keep effort low for speed.
+    ASSESSMENT_MODEL: z.string().min(1).default('claude-opus-5-6'),
+    ASSESSMENT_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {

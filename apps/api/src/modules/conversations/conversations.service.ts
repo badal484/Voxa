@@ -15,6 +15,7 @@ import {
   type ConversationSessionRow,
 } from '../../db/schema.js';
 import { createRoomToken, ROOM_TOKEN_TTL_SECONDS } from '../../infra/livekit.js';
+import type { LearningService } from '../learning/learning.service.js';
 import { AppError } from '../../lib/errors.js';
 import { newId } from '../../lib/ids.js';
 import { cleanTranscript, hasEnoughSpeech, transcriptStats } from './transcript.js';
@@ -34,14 +35,35 @@ function toSummary(s: ConversationSessionRow): ConversationSummary {
   };
 }
 
-export class ConversationsService {
-  constructor(private readonly deps: Deps) {}
+/** How assessments plug into sessions (implemented by AssessmentsService). */
+export interface AssessmentHooks {
+  contextFor(sessionId: string): Promise<AgentContext['assessment']>;
+  onSessionEnded(sessionId: string): Promise<void>;
+}
 
-  /** Creates a session and a LiveKit token; joining the room dispatches the coach. */
+export class ConversationsService {
+  private assessments: AssessmentHooks | null = null;
+
+  constructor(
+    private readonly deps: Deps,
+    private readonly learning: LearningService,
+  ) {}
+
+  useAssessments(hooks: AssessmentHooks) {
+    this.assessments = hooks;
+  }
+
+  /** Creates a conversation and a LiveKit token; joining the room dispatches the coach. */
   async create(userId: string, scenarioId: string): Promise<CreateConversationResponse> {
+    if (!findScenario(scenarioId)) {
+      throw new AppError('NOT_FOUND', 'That conversation is not available');
+    }
+    return this.openSession(userId, scenarioId);
+  }
+
+  /** Any voice session (a conversation, or a placement test or check-in). */
+  async openSession(userId: string, scenarioId: string): Promise<CreateConversationResponse> {
     const { db, env, now } = this.deps;
-    const scenario = findScenario(scenarioId);
-    if (!scenario) throw new AppError('NOT_FOUND', 'That conversation is not available');
 
     const [profile] = await db
       .select()
@@ -181,6 +203,10 @@ export class ConversationsService {
       .where(eq(corrections.userId, s.userId))
       .orderBy(desc(corrections.createdAt))
       .limit(5);
+    const [extras, assessment] = await Promise.all([
+      this.learning.coachContext(s.userId, s.scenarioId),
+      this.assessments?.contextFor(s.id) ?? Promise.resolve(null),
+    ]);
     return {
       sessionId: s.id,
       scenarioId: s.scenarioId,
@@ -195,6 +221,9 @@ export class ConversationsService {
         teenMode: profile?.ageBand ? TEEN_BANDS.has(profile.ageBand) : false,
       },
       recentCorrections: recent,
+      focusSkills: extras.focusSkills,
+      memories: extras.memories,
+      assessment,
     };
   }
 
@@ -233,6 +262,7 @@ export class ConversationsService {
         transcript,
         stats,
         feedbackStatus: enough ? 'pending' : 'skipped',
+        hintsUsed: body.hintsUsed ?? 0,
       })
       .where(
         and(
@@ -242,8 +272,27 @@ export class ConversationsService {
       )
       .returning({ id: conversationSessions.id });
 
-    if (updated.length === 0 || !enough) return { queued: false };
+    if (updated.length === 0) return { queued: false };
+    // A test cut short still gives a result if enough was answered.
+    await this.assessments?.onSessionEnded(sessionId);
+    if (!enough) return { queued: false };
     await this.deps.enqueueFeedback(sessionId, requestId);
     return { queued: true };
+  }
+
+  /** The learner's "How confident did you feel?" after a session. */
+  async rate(userId: string, sessionId: string, confidence: number): Promise<void> {
+    const updated = await this.deps.db
+      .update(conversationSessions)
+      .set({ confidenceRating: confidence })
+      .where(
+        and(
+          eq(conversationSessions.id, sessionId),
+          eq(conversationSessions.userId, userId),
+          inArray(conversationSessions.status, ['completed', 'failed']),
+        ),
+      )
+      .returning({ id: conversationSessions.id });
+    if (updated.length === 0) throw new AppError('NOT_FOUND', 'Conversation not found');
   }
 }

@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { findLanguage, findScenario, type Correction } from '@voxa/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -99,13 +99,81 @@ export function FeedbackScreen({ route, navigation }: Props) {
           {data.corrections.map((c) => (
             <CorrectionCard key={c.id} correction={c} languageName={language?.native} />
           ))}
+          {data.corrections.length > 0 ? (
+            <Text variant="small" tone="muted">
+              {en.feedback.savedToNotebook}
+            </Text>
+          ) : null}
         </>
       ) : data?.feedbackStatus === 'skipped' ? (
         <Message title={en.feedback.skippedTitle} body={en.feedback.skippedBody} />
       ) : (
         <Message title={en.feedback.failedTitle} body={en.feedback.failedBody} />
       )}
+
+      {data?.status === 'completed' ? <ConfidenceRating sessionId={sessionId} /> : null}
     </Screen>
+  );
+}
+
+/** "How confident did you feel?" (1–5): progress shows confidence growing over time. */
+function ConfidenceRating({ sessionId }: { sessionId: string }) {
+  const { colors } = useTheme();
+  const [chosen, setChosen] = useState<number | null>(null);
+  const rate = useMutation({
+    mutationFn: (confidence: number) => api.rateConversation(sessionId, confidence),
+  });
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
+      ]}
+    >
+      <Text variant="bodyStrong">{en.feedback.confidenceTitle}</Text>
+      <View style={styles.scale} accessibilityRole="radiogroup">
+        {en.feedback.confidenceLabels.map((label, i) => {
+          const value = i + 1;
+          const selected = chosen === value;
+          return (
+            <Pressable
+              key={label}
+              testID={`confidence-${value}`}
+              accessibilityRole="radio"
+              accessibilityLabel={label}
+              accessibilityState={{ checked: selected }}
+              onPress={() => {
+                setChosen(value);
+                rate.mutate(value);
+              }}
+              style={[
+                styles.dot,
+                {
+                  backgroundColor: selected ? colors.primary : colors.primarySoft,
+                },
+              ]}
+            >
+              <Text variant="bodyStrong" tone={selected ? 'onPrimary' : 'primary'}>
+                {value}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.scaleLabels}>
+        <Text variant="caption" tone="subtle">
+          {en.feedback.confidenceLabels[0]}
+        </Text>
+        <Text variant="caption" tone="subtle">
+          {en.feedback.confidenceLabels[4]}
+        </Text>
+      </View>
+      {rate.isSuccess ? (
+        <Text variant="small" tone="success">
+          {en.feedback.confidenceThanks}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -202,4 +270,13 @@ const styles = StyleSheet.create({
   card: { borderRadius: radii.xl, padding: spacing.md, gap: spacing.xs },
   line: { borderRadius: radii.md, padding: spacing.sm, gap: 2 },
   message: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+  scale: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs },
+  scaleLabels: { flexDirection: 'row', justifyContent: 'space-between' },
+  dot: {
+    flex: 1,
+    height: 48,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

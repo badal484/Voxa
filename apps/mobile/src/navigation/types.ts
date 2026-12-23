@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { AssessmentKind } from '@voxa/shared';
 
 export type OnboardingStackParams = {
   Welcome: undefined;
@@ -21,8 +22,12 @@ export type MainTabParams = {
 export type RootStackParams = {
   Onboarding: NavigatorScreenParams<OnboardingStackParams>;
   Main: NavigatorScreenParams<MainTabParams>;
-  Conversation: { scenarioId: string };
+  /** A practice conversation, or (with `assessment`) a placement test or check-in. */
+  Conversation: { scenarioId: string; assessment?: { kind: AssessmentKind; selfRating?: number } };
   Feedback: { sessionId: string; scenarioId: string };
+  PlacementIntro: { kind: AssessmentKind };
+  AssessmentResult: { assessmentId: string };
+  Memories: undefined;
 };
 
 declare global {

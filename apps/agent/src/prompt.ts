@@ -48,6 +48,20 @@ export function sessionBrief(ctx: AgentContext, scenario: Scenario): string {
   if (l.correctionStyle === 'gentle')
     lines.push('- Prefers a gentle style: keep recasts light and be extra encouraging.');
   if (l.teenMode) lines.push('- The learner is a teenager: keep every topic age-appropriate.');
+  if (ctx.memories.length > 0) {
+    lines.push(
+      '',
+      'What you remember from earlier conversations. Bring up one naturally if it fits (for example ask how something went), but do not list them:',
+      ...ctx.memories.map((m) => `- ${m}`),
+    );
+  }
+  if (ctx.focusSkills.length > 0) {
+    lines.push(
+      '',
+      "Today's focus skills. Create natural chances for the learner to use them; never name them or turn the call into a grammar lesson:",
+      ...ctx.focusSkills.map((f) => `- ${f.title}${f.tip ? `: ${f.tip}` : ''}`),
+    );
+  }
   if (ctx.recentCorrections.length > 0) {
     lines.push(
       '',

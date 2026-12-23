@@ -28,7 +28,11 @@ For each correction:
 
 "praise": one or two warm, specific sentences about something the learner did well, addressed to them as "you". Make it true and concrete, not generic.
 
-Correction style: "gentle" means choose only the most important fixes; "strict" means include smaller but useful fixes too.`;
+Correction style: "gentle" means choose only the most important fixes; "strict" means include smaller but useful fixes too.
+
+Skills: you get a list of skills (id: title). For "skillEvidence", record clear observations of the learner using, misusing or avoiding these skills, each with the learner's exact words. For each correction, set "skillId" to the skill the mistake belongs to when one fits. Use only ids from the list.
+
+Memories: note up to 3 new, useful facts the learner told you about their life, work, goals or upcoming events (things a caring coach would bring up next time). Skip anything already known and anything sensitive.`;
 
 function formatTranscript(input: FeedbackInput): string {
   const lines = input.transcript.map(
@@ -38,6 +42,14 @@ function formatTranscript(input: FeedbackInput): string {
   return [
     `Scenario: ${input.scenarioTitle}. Learner's task: ${input.learnerTask}`,
     `Learner: first language ${l.nativeLanguageName ?? 'unknown'}; level ${l.cefrLevel ?? 'not yet assessed'}; goal ${l.goal ?? 'general English'}; correction style ${l.correctionStyle}.`,
+    '',
+    '<skills>',
+    ...input.skills.map((sk) => `${sk.id}: ${sk.title}`),
+    '</skills>',
+    '',
+    '<known_facts>',
+    ...(input.knownMemories.length ? input.knownMemories : ['(none)']),
+    '</known_facts>',
     '',
     '<transcript>',
     ...lines,

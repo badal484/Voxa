@@ -30,14 +30,17 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started
 - ✅ Conversation screen with orb states, live captions, mute, end, countdown
 - ✅ Session records and transcripts (agent reports through `/internal/v1`)
 - ✅ Post-session feedback job → 3 corrections (with native-language explanations) → feedback screen
-- ⬜ In-call hints ("what can I say?") and text-chat fallback: moved to Phase 2
+- ✅ In-call hints ("Help me answer"), done in Phase 2
+- ⬜ Text-chat fallback: deferred to Phase 4 (accessibility and no-mic cases)
 - ⬜ Tested on real devices with real speech keys
 
-## Phase 2: Learning engine
+## Phase 2: Learning engine ✅
 
-- ⬜ Skill graph + placement test (IRT)
-- ⬜ Mastery tracking, FSRS notebook, planner
-- ⬜ Score, check-ins, progress screens, coach memory
+- ✅ Skill graph (105 nodes, goal weights, prerequisites) + adaptive spoken placement test (Rasch IRT, 4–7 items, Claude-scored answers with a local fallback)
+- ✅ Mastery tracking from conversation evidence, FSRS notebook of the learner's own mistakes, daily planner with a stated reason
+- ✅ Voxa score and CEFR level, 14-day check-ins, Progress tab, confidence ratings, coach memory the learner can see and erase
+- ✅ In-call hints and test progress/read-aloud card in the call screen
+- ⬜ Tested with real speech keys on devices (placement timing and endpointing need tuning with real audio)
 
 ## Phase 3: Business and operations
 

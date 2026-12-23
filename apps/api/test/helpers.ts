@@ -7,6 +7,7 @@ import { createDatabase, type Database } from '../src/db/client.js';
 import type { EmailMessage } from '../src/infra/mailer.js';
 import { RateLimiter } from '../src/infra/rate-limit.js';
 import { createRedis, type Redis } from '../src/infra/redis.js';
+import type { AnswerScore, ScoreInput } from '../src/modules/assessments/scorer.js';
 
 export interface TestContext {
   app: ReturnType<typeof createApp>;
@@ -15,6 +16,8 @@ export interface TestContext {
   /** Session ids passed to enqueueFeedback. */
   feedbackJobs: string[];
   clock: { now: Date; advance: (ms: number) => void };
+  /** How the fake scorer rates answers; replace per test. */
+  scorer: { fn: (input: ScoreInput) => AnswerScore | Promise<AnswerScore>; calls: ScoreInput[] };
   close: () => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -47,6 +50,17 @@ export async function createTestContext(
       clock.now = new Date(clock.now.getTime() + ms);
     },
   };
+  const scorer: TestContext['scorer'] = {
+    fn: () => ({
+      intent: 'answer',
+      score: 0.6,
+      range: 'B1',
+      accuracy: 'B1',
+      fluency: 'B1',
+      coherence: 'B1',
+    }),
+    calls: [],
+  };
   const deps: Deps = {
     env,
     logger: pino({ level: 'silent' }),
@@ -55,6 +69,12 @@ export async function createTestContext(
     rateLimiter: new RateLimiter(redis),
     sendEmail: async (m) => void emails.push(m),
     enqueueFeedback: async (id) => void feedbackJobs.push(id),
+    answerScorer: {
+      score: async (input) => {
+        scorer.calls.push(input);
+        return scorer.fn(input);
+      },
+    },
     now: () => clock.now,
   };
   return {
@@ -63,8 +83,18 @@ export async function createTestContext(
     emails,
     feedbackJobs,
     clock,
+    scorer,
     async reset() {
       emails.length = 0;
+      scorer.calls.length = 0;
+      scorer.fn = () => ({
+        intent: 'answer',
+        score: 0.6,
+        range: 'B1',
+        accuracy: 'B1',
+        fluency: 'B1',
+        coherence: 'B1',
+      });
       feedbackJobs.length = 0;
       clock.now = new Date();
       await database.pool.query(
@@ -80,6 +110,26 @@ export async function createTestContext(
       }
     },
   };
+}
+
+/** A signed-in learner who finished onboarding. */
+export async function onboardedUser(ctx: TestContext, email = 'priya@example.com') {
+  const { accessToken } = await signIn(ctx, email);
+  const auth = { Authorization: `Bearer ${accessToken}` };
+  await request(ctx.app)
+    .patch('/v1/me/profile')
+    .set(auth)
+    .send({
+      displayName: 'Priya',
+      nativeLanguage: 'hi',
+      ageBand: '25_34',
+      goal: 'job_interview',
+      jobTitle: 'Software tester',
+      dailyMinutes: 15,
+      completeOnboarding: true,
+    })
+    .expect(200);
+  return auth;
 }
 
 export function lastCode(ctx: TestContext): string {

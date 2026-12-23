@@ -3,12 +3,14 @@ import { defineAgent, inference, voice, type JobContext, type JobProcess } from 
 import * as cartesia from '@livekit/agents-plugin-cartesia';
 import * as deepgram from '@livekit/agents-plugin-deepgram';
 import * as silero from '@livekit/agents-plugin-silero';
-import { findScenario } from '@voxa/shared';
+import { ASSESSMENT_ATTRIBUTE, findScenario, HINT_RPC_METHOD } from '@voxa/shared';
 import { pino } from 'pino';
 import { VoxaApi } from './api.js';
+import { AssessmentRunner, openingLine } from './assessment.js';
 import { streamReply, toClaudeMessages } from './claude-reply.js';
 import { ClaudeVoiceLLM, CoachAgent } from './coach-agent.js';
 import { loadConfig } from './config.js';
+import { suggestReplies } from './hints.js';
 import { COACH_RULES, sessionBrief } from './prompt.js';
 import { endReasonFor, TranscriptRecorder } from './transcript.js';
 
@@ -18,6 +20,8 @@ const logger = pino({ name: 'voxa-agent', level: process.env.LOG_LEVEL ?? 'info'
 const WRAP_UP_LEAD_SECONDS = 45;
 const GOODBYE_GRACE_MS = 25_000;
 const AWAY_GRACE_MS = 40_000;
+/** After the last test question, time for the closing words before leaving. */
+const ASSESSMENT_GOODBYE_MS = 12_000;
 
 export default defineAgent({
   // Loaded once per worker process, before jobs arrive.
@@ -44,7 +48,8 @@ export default defineAgent({
 
     const context = await api.context(sessionId);
     const scenario = findScenario(context.scenarioId);
-    if (!scenario) {
+    const assessment = context.assessment;
+    if (!scenario && !assessment) {
       log.error({ scenarioId: context.scenarioId }, 'unknown scenario; leaving');
       return;
     }
@@ -52,6 +57,7 @@ export default defineAgent({
     await ctx.connect();
     const recorder = new TranscriptRecorder();
     const flags = { timeLimit: false, idle: false, error: false };
+    let hintsUsed = 0;
 
     // Report the transcript exactly once, however the session ends.
     let finished: Promise<void> | undefined;
@@ -62,27 +68,49 @@ export default defineAgent({
           transcript: recorder.toJSON(),
           startedAt: recorder.startedAt.toISOString(),
           endedAt: new Date().toISOString(),
+          hintsUsed,
         })
         .then(() => log.info({ turns: recorder.toJSON().length, closeReason }, 'session reported'))
         .catch((err) => log.error({ err }, 'failed to report session')));
     ctx.addShutdownCallback(() => finish('job_shutdown'));
 
     const claude = new Anthropic();
-    const brief = sessionBrief(context, scenario);
+    const brief = scenario ? sessionBrief(context, scenario) : '';
+    const replyOptions = {
+      model: config.LIVE_MODEL,
+      maxTokens: config.LIVE_MAX_TOKENS,
+      effort: config.LIVE_EFFORT,
+      thinking: config.LIVE_THINKING,
+      rules: COACH_RULES,
+      brief,
+    };
+
+    // Shows the current test question on the learner's screen.
+    const showItem = (item: unknown) =>
+      ctx.room.localParticipant
+        ?.setAttributes({ [ASSESSMENT_ATTRIBUTE]: item ? JSON.stringify(item) : '' })
+        .catch((err: unknown) => log.warn({ err }, 'could not publish test question'));
+
+    // Placement tests and check-ins are scripted by the API's adaptive engine, not by Claude.
+    const runner = assessment
+      ? new AssessmentRunner(assessment, {
+          submit: (itemId, answer) => api.answer(assessment.id, { itemId, answer }),
+          onItem: (item) => void showItem(item),
+          onDone: () =>
+            setTimeout(() => ctx.shutdown('assessment complete'), ASSESSMENT_GOODBYE_MS),
+          onError: (err) => log.warn({ err }, 'could not submit answer'),
+        })
+      : null;
+
     const agent = new CoachAgent(`${COACH_RULES}\n\n${brief}`, (history) =>
-      streamReply(
-        (params) => claude.messages.stream(params),
-        toClaudeMessages(history),
-        {
-          model: config.LIVE_MODEL,
-          maxTokens: config.LIVE_MAX_TOKENS,
-          effort: config.LIVE_EFFORT,
-          thinking: config.LIVE_THINKING,
-          rules: COACH_RULES,
-          brief,
-        },
-        (err) => log.warn({ err }, 'live reply failed'),
-      ),
+      runner
+        ? runner.reply(history)
+        : streamReply(
+            (params) => claude.messages.stream(params),
+            toClaudeMessages(history),
+            replyOptions,
+            (err) => log.warn({ err }, 'live reply failed'),
+          ),
     );
 
     const session = new voice.AgentSession({
@@ -105,7 +133,8 @@ export default defineAgent({
         // "thinking pause" from "finished". Cloud model with a local fallback.
         turnDetection: new inference.TurnDetector(),
         // Learners pause to find words: wait longer before deciding they have finished.
-        endpointing: { mode: 'dynamic', minDelay: 700, maxDelay: 5000 },
+        // In a test, give a little more thinking time before deciding the answer is over.
+        endpointing: { mode: 'dynamic', minDelay: assessment ? 1000 : 700, maxDelay: 5000 },
         // "Mm-hmm" while the coach talks should not stop it.
         interruption: { minWords: 2 },
       },
@@ -160,7 +189,36 @@ export default defineAgent({
     });
 
     await session.start({ agent, room: ctx.room });
-    log.info({ scenario: scenario.id }, 'coach joined');
-    session.say(scenario.openingLine);
+
+    if (!runner) {
+      // "Help me answer": the app asks for three replies the learner could say right now.
+      ctx.room.localParticipant?.registerRpcMethod(HINT_RPC_METHOD, async () => {
+        hintsUsed++;
+        try {
+          const history = recorder.toJSON().map((t) => ({
+            role: t.role === 'coach' ? 'assistant' : 'user',
+            text: t.text,
+          }));
+          const suggestions = await suggestReplies(
+            (params) => claude.messages.create(params),
+            toClaudeMessages(history),
+            replyOptions,
+          );
+          return JSON.stringify({ suggestions });
+        } catch (err) {
+          log.warn({ err }, 'hint failed');
+          return JSON.stringify({ suggestions: [] });
+        }
+      });
+    }
+
+    if (assessment) {
+      void showItem(assessment.item);
+      log.info({ assessment: assessment.kind }, 'coach joined for a test');
+      session.say(openingLine(assessment, context.learner.displayName));
+    } else if (scenario) {
+      log.info({ scenario: scenario.id }, 'coach joined');
+      session.say(scenario.openingLine);
+    }
   },
 });

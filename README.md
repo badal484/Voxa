@@ -70,7 +70,7 @@ pnpm livekit:up
 cp apps/agent/.env.example apps/agent/.env
 ```
 
-Fill in `DEEPGRAM_API_KEY`, `CARTESIA_API_KEY` and `CARTESIA_VOICE_ID`, and set `AGENT_INTERNAL_API_KEY` to the same value as `INTERNAL_API_KEY` in `apps/api/.env`. For Claude, use `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`. The API worker also calls Claude to write post-conversation feedback, so it needs the same Claude credentials.
+Fill in `DEEPGRAM_API_KEY`, `CARTESIA_API_KEY` and `CARTESIA_VOICE_ID`, and set `AGENT_INTERNAL_API_KEY` to the same value as `INTERNAL_API_KEY` in `apps/api/.env`. For Claude, use `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`. The API also calls Claude: the worker writes post-conversation feedback (`FEEDBACK_MODEL`) and the API scores spoken placement-test answers while the learner waits (`ASSESSMENT_MODEL`, `ASSESSMENT_EFFORT`, default `low`), so it needs the same Claude credentials. If Claude is unreachable during a test, answers get a rough local score so the test still finishes.
 
 ```bash
 pnpm dev:agent

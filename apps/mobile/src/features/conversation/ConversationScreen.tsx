@@ -8,7 +8,13 @@ import {
   useVoiceAssistant,
 } from '@livekit/react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { findScenario, type CreateConversationResponse } from '@voxa/shared';
+import {
+  HINT_RPC_METHOD,
+  sessionTitle,
+  type AssessmentItemView,
+  type CreateConversationResponse,
+} from '@voxa/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -29,7 +35,14 @@ import type { RootStackParams } from '../../navigation/types';
 import { api } from '../../services/api';
 import { friendlyMessage } from '../../services/api/errors';
 import { palette, radii, spacing } from '../../theme';
-import { coachIsPresent, formatClock, latestCaptions, orbModeFor } from './helpers';
+import {
+  assessmentItemFrom,
+  coachIsPresent,
+  formatClock,
+  hintSuggestions,
+  latestCaptions,
+  orbModeFor,
+} from './helpers';
 import { ensureMicrophonePermission } from './microphone';
 
 type Props = NativeStackScreenProps<RootStackParams, 'Conversation'>;
@@ -45,10 +58,14 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 export function ConversationScreen({ route, navigation }: Props) {
-  const { scenarioId } = route.params;
-  const scenario = findScenario(scenarioId);
+  const { scenarioId, assessment } = route.params;
+  const kind = assessment?.kind;
+  const selfRating = assessment?.selfRating;
+  const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>('preparing');
-  const [connection, setConnection] = useState<CreateConversationResponse | null>(null);
+  const [connection, setConnection] = useState<
+    (CreateConversationResponse & { assessmentId?: string }) | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const finished = useRef(false);
 
@@ -71,7 +88,9 @@ export function ConversationScreen({ route, navigation }: Props) {
           ios: { defaultOutput: 'speaker' },
         });
         await AudioSession.startAudioSession();
-        const conn = await api.startConversation(scenarioId);
+        const conn = kind
+          ? await api.startAssessment(kind, selfRating)
+          : await api.startConversation(scenarioId);
         if (cancelled) return;
         setConnection(conn);
         setPhase('live');
@@ -85,7 +104,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       cancelled = true;
       void AudioSession.stopAudioSession();
     };
-  }, [scenarioId, attempt]);
+  }, [scenarioId, kind, selfRating, attempt]);
 
   const retry = () => {
     setPhase('preparing');
@@ -98,8 +117,14 @@ export function ConversationScreen({ route, navigation }: Props) {
   const finish = useCallback(() => {
     if (finished.current || !connection) return;
     finished.current = true;
-    navigation.replace('Feedback', { sessionId: connection.sessionId, scenarioId });
-  }, [connection, navigation, scenarioId]);
+    // Today's plan, the notebook and progress all change after a session.
+    void queryClient.invalidateQueries();
+    if (connection.assessmentId) {
+      navigation.replace('AssessmentResult', { assessmentId: connection.assessmentId });
+    } else {
+      navigation.replace('Feedback', { sessionId: connection.sessionId, scenarioId });
+    }
+  }, [connection, navigation, scenarioId, queryClient]);
 
   // Stable identity: LiveCall's join timer restarts whenever this changes.
   const coachUnavailable = useCallback(() => {
@@ -135,7 +160,7 @@ export function ConversationScreen({ route, navigation }: Props) {
   return (
     <SafeAreaView style={styles.root}>
       <Text variant="label" style={styles.scenario} center>
-        {scenario?.title ?? ''}
+        {sessionTitle(kind ?? scenarioId)}
       </Text>
       {phase === 'preparing' || !connection ? (
         <View style={styles.center}>
@@ -156,7 +181,11 @@ export function ConversationScreen({ route, navigation }: Props) {
             setPhase('error');
           }}
         >
-          <LiveCall maxMinutes={connection.maxMinutes} onCoachUnavailable={coachUnavailable} />
+          <LiveCall
+            maxMinutes={connection.maxMinutes}
+            onCoachUnavailable={coachUnavailable}
+            assessment={!!kind}
+          />
         </LiveKitRoom>
       )}
     </SafeAreaView>
@@ -166,12 +195,15 @@ export function ConversationScreen({ route, navigation }: Props) {
 function LiveCall({
   maxMinutes,
   onCoachUnavailable,
+  assessment,
 }: {
   maxMinutes: number;
   onCoachUnavailable: () => void;
+  assessment: boolean;
 }) {
   const room = useRoomContext();
-  const { state, agent } = useVoiceAssistant();
+  const { state, agent, agentAttributes } = useVoiceAssistant();
+  const item = assessment ? assessmentItemFrom(agentAttributes) : null;
   const transcriptions = useTranscriptions();
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [elapsed, setElapsed] = useState(0);
@@ -222,13 +254,26 @@ function LiveCall({
         {formatClock(remaining)} {en.conversation.timeLeft}
       </Text>
 
+      {item ? <TestProgress item={item} /> : null}
+
       <View style={styles.center}>
-        <VoiceOrb mode={orbModeFor(state)} />
+        <VoiceOrb mode={orbModeFor(state)} size={item?.display ? 150 : undefined} />
         <Text style={styles.status} accessibilityLiveRegion="polite">
           {label}
         </Text>
         {!present ? <ActivityIndicator color={palette.irisLight} /> : null}
       </View>
+
+      {item?.display ? (
+        <View style={styles.readAloud} accessible accessibilityLiveRegion="polite">
+          <Text variant="label" style={styles.dim}>
+            {en.assessment.readAloud}
+          </Text>
+          <Text style={styles.readAloudText}>{item.display}</Text>
+        </View>
+      ) : null}
+
+      {!assessment && present && agent ? <HintPanel agentIdentity={agent.identity} /> : null}
 
       <View style={styles.captions} accessibilityLiveRegion="polite">
         {captions.coach ? (
@@ -277,6 +322,94 @@ function LiveCall({
           </Svg>
         </RoundButton>
       </View>
+    </View>
+  );
+}
+
+function TestProgress({ item }: { item: AssessmentItemView }) {
+  const fraction = Math.min(1, item.index / item.total);
+  return (
+    <View
+      style={styles.testProgress}
+      accessible
+      accessibilityLabel={`${en.assessment.question} ${item.index} ${en.assessment.of} ${item.total}`}
+    >
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${fraction * 100}%` }]} />
+      </View>
+      <Text variant="caption" style={styles.dim}>
+        {en.assessment.question} {item.index} {en.assessment.of} {item.total}
+      </Text>
+    </View>
+  );
+}
+
+/** "Help me answer": asks the coach for three things the learner could say now. */
+function HintPanel({ agentIdentity }: { agentIdentity: string }) {
+  const { localParticipant } = useLocalParticipant();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [ideas, setIdeas] = useState<string[]>([]);
+
+  const ask = async () => {
+    setOpen(true);
+    setLoading(true);
+    try {
+      const payload = await localParticipant.performRpc({
+        destinationIdentity: agentIdentity,
+        method: HINT_RPC_METHOD,
+        payload: '',
+        responseTimeout: 10_000,
+      });
+      setIdeas(hintSuggestions(payload));
+    } catch {
+      setIdeas([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={en.conversation.hint}
+        onPress={() => void ask()}
+        style={({ pressed }) => [styles.hintButton, { opacity: pressed ? 0.8 : 1 }]}
+        hitSlop={8}
+      >
+        <Text variant="small" style={styles.hintButtonText}>
+          {en.conversation.hint}
+        </Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.hintPanel} accessibilityLiveRegion="polite">
+      <View style={styles.hintHeader}>
+        <Text variant="label" style={styles.dim}>
+          {en.conversation.hintTitle}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.conversation.hintClose}
+          onPress={() => setOpen(false)}
+          hitSlop={12}
+        >
+          <Text style={styles.dim}>✕</Text>
+        </Pressable>
+      </View>
+      {loading ? (
+        <Text style={styles.dim}>{en.conversation.hintLoading}</Text>
+      ) : ideas.length === 0 ? (
+        <Text style={styles.dim}>{en.conversation.hintNone}</Text>
+      ) : (
+        ideas.map((idea) => (
+          <Text key={idea} style={styles.hintIdea}>
+            “{idea}”
+          </Text>
+        ))
+      )}
     </View>
   );
 }
@@ -390,4 +523,38 @@ const styles = StyleSheet.create({
   noticeButtons: { alignSelf: 'stretch', gap: spacing.xs, marginTop: spacing.md },
   light: { color: '#FFFFFF' },
   dim: { color: palette.irisLight },
+  testProgress: { paddingHorizontal: spacing.xl, gap: spacing.xxs, marginTop: spacing.sm },
+  track: {
+    height: 6,
+    borderRadius: radii.pill,
+    backgroundColor: palette.nightLine,
+    overflow: 'hidden',
+  },
+  fill: { height: 6, borderRadius: radii.pill, backgroundColor: palette.irisLight },
+  readAloud: {
+    marginHorizontal: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radii.xl,
+    backgroundColor: palette.nightSurface,
+    gap: spacing.xs,
+  },
+  readAloudText: { color: '#FFFFFF', fontSize: 20, lineHeight: 30 },
+  hintButton: {
+    alignSelf: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: palette.nightLine,
+  },
+  hintButtonText: { color: palette.irisLight },
+  hintPanel: {
+    marginHorizontal: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radii.xl,
+    backgroundColor: palette.nightSurface,
+    gap: spacing.xs,
+  },
+  hintHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  hintIdea: { color: '#FFFFFF', fontSize: 16, lineHeight: 23 },
 });

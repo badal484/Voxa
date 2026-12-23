@@ -1,3 +1,4 @@
+import Anthropic from '@anthropic-ai/sdk';
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
@@ -7,6 +8,7 @@ import { RateLimiter } from './infra/rate-limit.js';
 import { createQueues } from './infra/queues.js';
 import { createRedis } from './infra/redis.js';
 import { createLogger } from './lib/logger.js';
+import { ClaudeAnswerScorer } from './modules/assessments/scorer.js';
 
 const env = loadEnv();
 const logger = createLogger(env);
@@ -30,6 +32,12 @@ const deps: Deps = {
       { jobId: sessionId },
     );
   },
+  // Placement answers are scored while the learner waits; the SDK's own retries cover blips.
+  answerScorer: new ClaudeAnswerScorer(new Anthropic({ timeout: 20_000, maxRetries: 1 }), {
+    model: env.ASSESSMENT_MODEL,
+    effort: env.ASSESSMENT_EFFORT,
+    logger,
+  }),
   now: () => new Date(),
 };
 

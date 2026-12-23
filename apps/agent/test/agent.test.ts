@@ -15,6 +15,14 @@ import {
 import { loadConfig } from '../src/config.js';
 import { COACH_RULES, sessionBrief } from '../src/prompt.js';
 import { endReasonFor, TranscriptRecorder } from '../src/transcript.js';
+import {
+  AssessmentRunner,
+  BEGINNER_CLOSING_LINE,
+  CLOSING_LINE,
+  latestAnswer,
+  openingLine,
+} from '../src/assessment.js';
+import { parseSuggestions, suggestReplies } from '../src/hints.js';
 
 const context: AgentContext = {
   sessionId: 's1',
@@ -30,6 +38,9 @@ const context: AgentContext = {
     teenMode: false,
   },
   recentCorrections: [{ original: 'since three years', corrected: 'for three years' }],
+  focusSkills: [{ title: 'For and since', tip: 'Ask how long they have done their job.' }],
+  memories: ['Has a job interview next Friday'],
+  assessment: null,
 };
 const scenario = SCENARIOS.find((s) => s.id === 'interview_about_you')!;
 
@@ -226,5 +237,174 @@ describe('config', () => {
       LIVE_EFFORT: 'low',
       LIVE_THINKING: 'off',
     });
+  });
+});
+
+describe('session brief (learning engine)', () => {
+  it('includes memories and focus skills without naming them as grammar', () => {
+    const brief = sessionBrief(context, scenario);
+    expect(brief).toContain('- Has a job interview next Friday');
+    expect(brief).toContain('- For and since: Ask how long they have done their job.');
+    expect(brief).toMatch(/never name them/);
+  });
+});
+
+const item = (id: string, index = 1) => ({
+  id,
+  kind: 'answer',
+  prompt: `Question ${id}?`,
+  display: null,
+  index,
+  total: 7,
+});
+
+async function speak(stream: AsyncIterable<string>) {
+  let out = '';
+  for await (const chunk of stream) out += chunk;
+  return out;
+}
+
+describe('assessment', () => {
+  const assessment = { id: 'a1', kind: 'placement' as const, item: item('warm_name') };
+
+  it('opens warmly and asks the first question', () => {
+    expect(openingLine(assessment, 'Priya')).toMatch(
+      /^Hi Priya! I'm Maya.*no wrong answers.*Question warm_name\?$/,
+    );
+    expect(openingLine({ ...assessment, kind: 'checkin' }, null)).toMatch(
+      /^Welcome back! .*check-in/,
+    );
+  });
+
+  it('takes everything said since the coach last spoke as the answer', () => {
+    expect(
+      latestAnswer([
+        { role: 'assistant', text: 'Question?' },
+        { role: 'user', text: 'My name is' },
+        { role: 'user', text: 'Priya, from Pune.' },
+      ]),
+    ).toBe('My name is Priya, from Pune.');
+    expect(latestAnswer([{ role: 'assistant', text: 'Hi' }])).toBe('');
+  });
+
+  it('acknowledges, submits and asks the next question; ends with a goodbye', async () => {
+    const submitted: string[] = [];
+    const shown: Array<string | null> = [];
+    let done: boolean | null = null;
+    const responses = [
+      { status: 'next' as const, item: item('a2_day', 2), result: null, beginner: false },
+      { status: 'repeat' as const, item: item('a2_day', 2), result: null, beginner: false },
+      {
+        status: 'done' as const,
+        item: null,
+        result: { score: 47, cefrLevel: 'B1' as const },
+        beginner: false,
+      },
+    ];
+    const runner = new AssessmentRunner(assessment, {
+      submit: async (itemId, answer) => {
+        submitted.push(`${itemId}:${answer}`);
+        return responses.shift()!;
+      },
+      onItem: (i) => shown.push(i?.id ?? null),
+      onDone: (b) => (done = b),
+      onError: () => {},
+    });
+    const h = (text: string) => [
+      { role: 'assistant', text: 'Q' },
+      { role: 'user', text },
+    ];
+
+    expect(await speak(runner.reply(h('Priya from Pune')))).toMatch(
+      /^Thank you\. Next one\. Question a2_day\?$/,
+    );
+    expect(await speak(runner.reply(h('Sorry?')))).toMatch(/Of course\. Question a2_day\?$/);
+    expect(await speak(runner.reply(h('I wake up at seven')))).toContain(CLOSING_LINE);
+    expect(submitted).toEqual([
+      'warm_name:Priya from Pune',
+      'a2_day:Sorry?',
+      'a2_day:I wake up at seven',
+    ]);
+    expect(shown).toEqual(['a2_day', 'a2_day', null]);
+    expect(done).toBe(false);
+    expect(runner.current).toBeNull();
+    expect(await speak(runner.reply(h('Hello?')))).toBe(''); // finished: stays quiet
+  });
+
+  it('is gentle with beginners and keeps the question if the API fails', async () => {
+    const failing = new AssessmentRunner(assessment, {
+      submit: async () => Promise.reject(new Error('down')),
+      onItem: () => {},
+      onDone: () => {},
+      onError: () => {},
+    });
+    expect(await speak(failing.reply([{ role: 'user', text: 'hello' }]))).toMatch(
+      /Sorry, I missed that\. Question warm_name\?$/,
+    );
+
+    const beginner = new AssessmentRunner(assessment, {
+      submit: async () => ({
+        status: 'done',
+        item: null,
+        result: { score: 10, cefrLevel: 'A1' },
+        beginner: true,
+      }),
+      onItem: () => {},
+      onDone: () => {},
+      onError: () => {},
+    });
+    expect(await speak(beginner.reply([{ role: 'user', text: 'no' }]))).toContain(
+      BEGINNER_CLOSING_LINE,
+    );
+  });
+
+  it('ignores a second turn while the first is being scored', async () => {
+    let release!: () => void;
+    const runner = new AssessmentRunner(assessment, {
+      submit: () =>
+        new Promise((r) => {
+          release = () =>
+            r({ status: 'next', item: item('a2_day', 2), result: null, beginner: false });
+        }),
+      onItem: () => {},
+      onDone: () => {},
+      onError: () => {},
+    });
+    const first = speak(runner.reply([{ role: 'user', text: 'one' }]));
+    expect(await speak(runner.reply([{ role: 'user', text: 'two' }]))).toBe('');
+    release();
+    expect(await first).toContain('Question a2_day?');
+  });
+});
+
+describe('hints', () => {
+  it('cleans up suggestion lines', () => {
+    expect(
+      parseSuggestions(
+        '1. I have worked there for five years.\n- "What about you?"\n\n• I test mobile apps.\nextra line',
+      ),
+    ).toEqual(['I have worked there for five years.', 'What about you?', 'I test mobile apps.']);
+  });
+
+  it('asks Claude for replies to the coach’s last message', async () => {
+    let params: Parameters<Parameters<typeof suggestReplies>[0]>[0] | undefined;
+    const suggestions = await suggestReplies(
+      async (p) => {
+        params = p;
+        return {
+          stop_reason: 'end_turn',
+          content: [{ type: 'text', text: 'I am a tester.\nI test apps.\nAnd you?' }],
+        } as unknown as Anthropic.Message;
+      },
+      [
+        { role: 'user', content: '[The learner has joined the call.]' },
+        { role: 'assistant', content: 'What do you do?' },
+      ],
+      { model: 'claude-haiku-5-5', effort: 'low', thinking: 'off', brief: 'Scenario: interview.' },
+    );
+    expect(suggestions).toEqual(['I am a tester.', 'I test apps.', 'And you?']);
+    expect(params?.messages.at(-1)).toMatchObject({ role: 'user' });
+    expect(String(params?.messages.at(-1)?.content)).toContain('Help me answer');
+    expect(params?.thinking).toEqual({ type: 'disabled' });
   });
 });

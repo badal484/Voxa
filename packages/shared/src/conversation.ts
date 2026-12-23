@@ -103,6 +103,26 @@ export const agentContextSchema = z.object({
   }),
   /** Mistakes from recent sessions the coach can gently recycle. */
   recentCorrections: z.array(z.object({ original: z.string(), corrected: z.string() })),
+  /** Skills to create chances for in this conversation, with a tip for the coach. */
+  focusSkills: z.array(z.object({ title: z.string(), tip: z.string().nullable() })).default([]),
+  /** Things the learner told the coach before, to bring up naturally. */
+  memories: z.array(z.string()).default([]),
+  /** Set when this session is a placement test or check-in instead of a conversation. */
+  assessment: z
+    .object({
+      id: z.string(),
+      kind: z.enum(['placement', 'checkin']),
+      item: z.object({
+        id: z.string(),
+        kind: z.string(),
+        prompt: z.string(),
+        display: z.string().nullable(),
+        index: z.number().int(),
+        total: z.number().int(),
+      }),
+    })
+    .nullable()
+    .default(null),
 });
 export type AgentContext = z.infer<typeof agentContextSchema>;
 
@@ -120,6 +140,8 @@ export const completeSessionBodySchema = z
     transcript: z.array(transcriptTurnSchema).max(500),
     startedAt: z.iso.datetime(),
     endedAt: z.iso.datetime(),
+    /** How many times the learner asked for a hint. */
+    hintsUsed: z.number().int().min(0).max(100).optional(),
   })
   .strict();
 export type CompleteSessionBody = z.infer<typeof completeSessionBodySchema>;

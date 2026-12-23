@@ -1,7 +1,8 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { ComingSoonScreen } from '../features/placeholder/ComingSoonScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { NotebookScreen } from '../features/notebook/NotebookScreen';
+import { ProgressScreen } from '../features/progress/ProgressScreen';
 import { PractiseScreen } from '../features/practise/PractiseScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { fonts, useTheme } from '../theme';
@@ -31,19 +32,6 @@ const ICONS: Record<keyof MainTabParams, (c: string) => React.ReactNode> = {
   ),
 };
 
-const Notebook = () => (
-  <ComingSoonScreen
-    title="Notebook"
-    body="Your own mistakes will appear here after your first conversation."
-  />
-);
-const Progress = () => (
-  <ComingSoonScreen
-    title="Progress"
-    body="Your score and level history will show here after the level test."
-  />
-);
-
 export function MainTabs() {
   const { colors } = useTheme();
   return (
@@ -63,8 +51,8 @@ export function MainTabs() {
     >
       <Tab.Screen name="Today" component={HomeScreen} />
       <Tab.Screen name="Practise" component={PractiseScreen} />
-      <Tab.Screen name="Notebook" component={Notebook} />
-      <Tab.Screen name="Progress" component={Progress} />
+      <Tab.Screen name="Notebook" component={NotebookScreen} />
+      <Tab.Screen name="Progress" component={ProgressScreen} />
       <Tab.Screen name="You" component={ProfileScreen} />
     </Tab.Navigator>
   );

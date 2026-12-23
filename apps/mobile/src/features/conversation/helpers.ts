@@ -1,4 +1,10 @@
-import type { ConversationDetail } from '@voxa/shared';
+import {
+  ASSESSMENT_ATTRIBUTE,
+  assessmentItemViewSchema,
+  hintResponseSchema,
+  type AssessmentItemView,
+  type ConversationDetail,
+} from '@voxa/shared';
 import type { OrbMode } from '../../components/VoiceOrb';
 
 /** Agent states reported by LiveKit Agents, mapped to how the orb looks. */
@@ -45,4 +51,33 @@ export function isFeedbackSettled(d: ConversationDetail | undefined): boolean {
   if (!d) return false;
   if (d.status === 'created' || d.status === 'active') return false; // the coach is still saving
   return d.feedbackStatus !== 'pending' && d.feedbackStatus !== 'processing';
+}
+
+/** The test question the coach published as a participant attribute (null when none). */
+export function assessmentItemFrom(
+  attributes: Record<string, string> | undefined,
+): AssessmentItemView | null {
+  const raw = attributes?.[ASSESSMENT_ATTRIBUTE];
+  if (!raw) return null;
+  try {
+    const parsed = assessmentItemViewSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Suggestions from the coach's hint RPC; anything malformed means "no ideas". */
+export function hintSuggestions(payload: string): string[] {
+  try {
+    const parsed = hintResponseSchema.safeParse(JSON.parse(payload));
+    return parsed.success ? parsed.data.suggestions : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Whether an assessment result is final (the screen stops polling). */
+export function isAssessmentSettled(a: { status: string } | undefined): boolean {
+  return !!a && a.status !== 'active';
 }

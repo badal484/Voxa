@@ -1,8 +1,11 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { AssessmentResultScreen } from '../features/assessment/AssessmentResultScreen';
+import { PlacementIntroScreen } from '../features/assessment/PlacementIntroScreen';
 import { CodeScreen } from '../features/auth/CodeScreen';
 import { EmailScreen } from '../features/auth/EmailScreen';
 import { ConversationScreen } from '../features/conversation/ConversationScreen';
 import { FeedbackScreen } from '../features/conversation/FeedbackScreen';
+import { MemoriesScreen } from '../features/memories/MemoriesScreen';
 import { AgeScreen } from '../features/onboarding/AgeScreen';
 import { DailyGoalScreen } from '../features/onboarding/DailyGoalScreen';
 import { GoalScreen } from '../features/onboarding/GoalScreen';
@@ -60,6 +63,21 @@ export function RootNavigator() {
             name="Feedback"
             component={FeedbackScreen}
             options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+          />
+          <Root.Screen
+            name="PlacementIntro"
+            component={PlacementIntroScreen}
+            options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+          />
+          <Root.Screen
+            name="AssessmentResult"
+            component={AssessmentResultScreen}
+            options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+          />
+          <Root.Screen
+            name="Memories"
+            component={MemoriesScreen}
+            options={{ animation: 'slide_from_right' }}
           />
         </>
       )}

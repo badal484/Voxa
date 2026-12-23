@@ -15,6 +15,13 @@
       "when": 1798040345908,
       "tag": "0001_conversations",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798043212410,
+      "tag": "0002_learning_engine",
+      "breakpoints": true
     }
   ]
 }

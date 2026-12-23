@@ -1,7 +1,10 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   index,
   integer,
+  primaryKey,
+  real,
   jsonb,
   pgEnum,
   pgTable,
@@ -165,6 +168,9 @@ export const conversationSessions = pgTable(
     stats: jsonb('stats').$type<SessionStats>(),
     feedbackStatus: feedbackStatus('feedback_status').notNull().default('pending'),
     praise: varchar('praise', { length: 600 }),
+    /** The learner's own rating after the session, 1–5 ("How confident did you feel?"). */
+    confidenceRating: smallint('confidence_rating'),
+    hintsUsed: smallint('hints_used').notNull().default(0),
     ...timestamps,
   },
   (t) => [
@@ -190,6 +196,8 @@ export const corrections = pgTable(
     corrected: varchar('corrected', { length: 600 }).notNull(),
     explanation: varchar('explanation', { length: 600 }).notNull(),
     explanationNative: varchar('explanation_native', { length: 800 }),
+    /** The skill-graph node this mistake belongs to, when the analysis could tell. */
+    skillId: varchar('skill_id', { length: 64 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -198,6 +206,174 @@ export const corrections = pgTable(
   ],
 );
 
+// ---- Learning engine (Phase 2) ----
+
+export const assessmentKind = pgEnum('assessment_kind', ['placement', 'checkin']);
+export const assessmentStatus = pgEnum('assessment_status', ['active', 'completed', 'abandoned']);
+
+export interface AssessmentAnswer {
+  itemId: string;
+  scoreFraction: number;
+  /** Per-criterion CEFR levels from the scorer (null where it could not judge). */
+  criteria: Record<string, string | null>;
+  answer: string;
+}
+
+/** A placement test or check-in, run as a voice session. IRT state lives here between answers. */
+export const assessments = pgTable(
+  'assessments',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => conversationSessions.id, { onDelete: 'cascade' }),
+    kind: assessmentKind('kind').notNull(),
+    status: assessmentStatus('status').notNull().default('active'),
+    selfRating: smallint('self_rating'),
+    theta: real('theta').notNull(),
+    variance: real('variance').notNull(),
+    answers: jsonb('answers').$type<AssessmentAnswer[]>().notNull().default([]),
+    currentItemId: varchar('current_item_id', { length: 64 }),
+    /** Repeats requested for the current item (so a learner cannot loop forever). */
+    repeats: smallint('repeats').notNull().default(0),
+    score: integer('score'),
+    cefrLevel: varchar('cefr_level', { length: 4 }),
+    rangeLow: integer('range_low'),
+    rangeHigh: integer('range_high'),
+    subScores: jsonb('sub_scores').$type<Record<string, number | null>>(),
+    beginner: boolean('beginner').notNull().default(false),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('assessments_session_key').on(t.sessionId),
+    index('assessments_user_completed_idx').on(t.userId, t.completedAt),
+    index('assessments_status_idx').on(t.status, t.createdAt),
+  ],
+);
+
+export interface StoredSkillState {
+  mastery: number;
+  evidenceCount: number;
+  correctDays: string[];
+  lastEvidenceAt: string | null;
+  lastIncorrectAt: string | null;
+  masteredAt: string | null;
+}
+
+/** The learner model: one row per skill the learner has shown evidence for. */
+export const learnerSkills = pgTable(
+  'learner_skills',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    skillId: varchar('skill_id', { length: 64 }).notNull(),
+    state: jsonb('state').$type<StoredSkillState>().notNull(),
+    /** Copied out of state for queries and sorting. */
+    mastery: real('mastery').notNull(),
+    masteredAt: timestamp('mastered_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.skillId] })],
+);
+
+/** Every observation behind a mastery change, for audit and future re-calibration. */
+export const skillEvidence = pgTable(
+  'skill_evidence',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sessionId: uuid('session_id').references(() => conversationSessions.id, {
+      onDelete: 'set null',
+    }),
+    skillId: varchar('skill_id', { length: 64 }).notNull(),
+    kind: varchar('kind', { length: 24 }).notNull(),
+    quote: varchar('quote', { length: 400 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('skill_evidence_user_created_idx').on(t.userId, t.createdAt)],
+);
+
+export interface StoredReviewState {
+  due: string;
+  stability: number;
+  difficulty: number;
+  scheduledDays: number;
+  learningSteps: number;
+  reps: number;
+  lapses: number;
+  state: 'new' | 'learning' | 'review' | 'relearning';
+  lastReview: string | null;
+}
+
+/** The notebook: the learner's own corrections, reviewed with spaced repetition. */
+export const notebookCards = pgTable(
+  'notebook_cards',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    correctionId: uuid('correction_id').references(() => corrections.id, {
+      onDelete: 'set null',
+    }),
+    skillId: varchar('skill_id', { length: 64 }),
+    category: varchar('category', { length: 24 }).notNull(),
+    original: varchar('original', { length: 600 }).notNull(),
+    corrected: varchar('corrected', { length: 600 }).notNull(),
+    /** Normalised corrected text, so the same fix is not added twice. */
+    fingerprint: varchar('fingerprint', { length: 600 }).notNull(),
+    explanation: varchar('explanation', { length: 600 }).notNull(),
+    explanationNative: varchar('explanation_native', { length: 800 }),
+    review: jsonb('review').$type<StoredReviewState>().notNull(),
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+    beatenAt: timestamp('beaten_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('notebook_cards_user_due_idx').on(t.userId, t.dueAt),
+    uniqueIndex('notebook_cards_user_fingerprint_key').on(t.userId, t.fingerprint),
+  ],
+);
+
+export const memoryKind = pgEnum('memory_kind', [
+  'personal',
+  'work',
+  'goal',
+  'event',
+  'preference',
+]);
+
+/** Facts the learner shared with the coach. Visible and deletable in "What my coach knows". */
+export const coachMemories = pgTable(
+  'coach_memories',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: varchar('text', { length: 200 }).notNull(),
+    kind: memoryKind('kind').notNull(),
+    fingerprint: varchar('fingerprint', { length: 200 }).notNull(),
+    sourceSessionId: uuid('source_session_id').references(() => conversationSessions.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('coach_memories_user_created_idx').on(t.userId, t.createdAt),
+    uniqueIndex('coach_memories_user_fingerprint_key').on(t.userId, t.fingerprint),
+  ],
+);
+
+export type AssessmentRow = typeof assessments.$inferSelect;
+export type NotebookCardRow = typeof notebookCards.$inferSelect;
 export type ConversationSessionRow = typeof conversationSessions.$inferSelect;
 export type CorrectionRow = typeof corrections.$inferSelect;
 export type UserRow = typeof users.$inferSelect;

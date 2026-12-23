@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FeedbackAnalyzer, FeedbackResult } from '../src/modules/feedback/analyzer.js';
 import { FeedbackService, sanitiseCorrections } from '../src/modules/feedback/feedback.service.js';
+import { LearningService } from '../src/modules/learning/learning.service.js';
 import { createTestContext, signIn, type TestContext } from './helpers.js';
 
 const INTERNAL = { Authorization: 'Bearer test-internal-key-that-is-long-enough-123456' };
@@ -229,6 +230,7 @@ describe('feedback', () => {
           'Use the present perfect with "for" for something that started in the past and continues.',
         explanationNative:
           'जो काम अतीत में शुरू हुआ और अभी भी चल रहा है, उसके लिए "I have been ... for" का प्रयोग करें।',
+        skillId: 'g.present_perfect',
       },
       {
         category: 'grammar',
@@ -236,6 +238,7 @@ describe('feedback', () => {
         corrected: 'before customers find them',
         explanation: 'After "before", use the simple present for a future event.',
         explanationNative: null,
+        skillId: null,
       },
       {
         category: 'vocabulary',
@@ -243,6 +246,7 @@ describe('feedback', () => {
         corrected: 'I launched rockets',
         explanation: 'x',
         explanationNative: null,
+        skillId: null,
       },
       {
         category: 'grammar',
@@ -250,8 +254,11 @@ describe('feedback', () => {
         corrected: 'Yes',
         explanation: 'same',
         explanationNative: null,
+        skillId: null,
       },
     ],
+    skillEvidence: [],
+    memories: [],
   };
 
   it('keeps real, quoted fixes only', () => {
@@ -286,7 +293,12 @@ describe('feedback', () => {
         return result;
       },
     };
-    const service = new FeedbackService(ctx.deps.db, analyzer, pino({ level: 'silent' }));
+    const service = new FeedbackService(
+      ctx.deps.db,
+      analyzer,
+      new LearningService(ctx.deps),
+      pino({ level: 'silent' }),
+    );
     await expect(service.process(sessionId)).resolves.toBe('ready');
     await expect(service.process(sessionId)).resolves.toBe('skipped');
     expect(calls).toBe(1);
@@ -321,6 +333,7 @@ describe('feedback', () => {
     const service = new FeedbackService(
       ctx.deps.db,
       { analyze: async () => Promise.reject(new Error('overloaded')) },
+      new LearningService(ctx.deps),
       pino({ level: 'silent' }),
     );
     await expect(service.process(sessionId)).rejects.toThrow('overloaded');

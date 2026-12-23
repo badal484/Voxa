@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
+    "@voxa/learning-engine": "workspace:*",
     "@voxa/shared": "workspace:*",
     "bullmq": "^6.9.1",
     "cors": "^2.8.6",

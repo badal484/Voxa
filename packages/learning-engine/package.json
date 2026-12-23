@@ -1,0 +1,32 @@
+{
+  "name": "@voxa/learning-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The teaching brain: skill graph, placement (IRT), mastery, spaced review and planning. Pure functions, no I/O.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@voxa/shared": "workspace:*",
+    "ts-fsrs": "5.2.3"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

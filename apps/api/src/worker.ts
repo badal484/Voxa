@@ -16,6 +16,9 @@ import { createLogger } from './lib/logger.js';
 import { PermanentFeedbackError } from './modules/feedback/analyzer.js';
 import { ClaudeFeedbackAnalyzer } from './modules/feedback/claude-analyzer.js';
 import { FeedbackService } from './modules/feedback/feedback.service.js';
+import { AssessmentsService } from './modules/assessments/assessments.service.js';
+import { fallbackScore } from './modules/assessments/scorer.js';
+import { LearningService } from './modules/learning/learning.service.js';
 
 const env = loadEnv();
 const logger = createLogger(env).child({ process: 'worker' });
@@ -32,7 +35,21 @@ const emailWorker = new Worker<EmailJob>(
   { connection, concurrency: 10 },
 );
 
-// Post-session feedback: Claude reads the transcript and picks the 3 most useful fixes.
+const learning = new LearningService({ db: database.db, now: () => new Date() });
+// Only used to close tests a lost agent left open; it never scores answers.
+const staleAssessments = new AssessmentsService(
+  {
+    db: database.db,
+    now: () => new Date(),
+    logger,
+    answerScorer: { score: async ({ item, answer }) => fallbackScore(item, answer) },
+  },
+  null,
+  learning,
+);
+
+// Post-session feedback: Claude reads the transcript, picks the 3 most useful fixes and
+// updates the learner model (skill evidence, notebook cards, coach memories).
 const feedback = new FeedbackService(
   database.db,
   new ClaudeFeedbackAnalyzer(new Anthropic(), {
@@ -40,6 +57,7 @@ const feedback = new FeedbackService(
     effort: env.FEEDBACK_EFFORT,
     logger,
   }),
+  learning,
   logger,
 );
 const feedbackWorker = new Worker<FeedbackJob>(
@@ -109,8 +127,13 @@ const maintenanceWorker = new Worker(
         ),
       )
       .returning({ id: conversationSessions.id });
+    // Tests whose session ended without the agent reporting: finish or abandon them.
+    const tests = await staleAssessments.closeStale(
+      new Date(Date.now() - (env.CONVERSATION_MAX_MINUTES + 15) * 60_000),
+    );
     logger.info(
       {
+        tests,
         otps: otps.length,
         tokens: tokens.length,
         abandoned: abandoned.length,

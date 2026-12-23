@@ -1,4 +1,4 @@
-import { createConversationBodySchema } from '@voxa/shared';
+import { createConversationBodySchema, rateSessionBodySchema } from '@voxa/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Deps } from '../../container.js';
@@ -45,6 +45,13 @@ export function conversationsRoutes(
   r.get('/:id', async (req, res) => {
     const { id } = parse(idParamSchema, req.params);
     res.json(await service.get(requireUserId(req), id));
+  });
+
+  r.post('/:id/rating', async (req, res) => {
+    const { id } = parse(idParamSchema, req.params);
+    const { confidence } = parse(rateSessionBodySchema, req.body);
+    await service.rate(requireUserId(req), id, confidence);
+    res.status(204).end();
   });
 
   return r;

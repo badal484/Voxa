@@ -116,7 +116,8 @@ voxa/
 │   ├── mobile/         React Native CLI app (iOS + Android)
 │   └── admin/          Admin panel (React + Vite) — Phase 3
 ├── packages/
-│   └── shared/         Zod schemas, API types, design tokens, CEFR helpers
+│   ├── shared/         Zod schemas, API types, design tokens, CEFR helpers
+│   └── learning-engine/ pure TS: skill graph, IRT placement, mastery, FSRS, planner
 ├── docs/
 │   ├── ARCHITECTURE.md this file
 │   ├── ROADMAP.md      build phases with status
@@ -127,6 +128,7 @@ voxa/
 ```
 
 - **pnpm workspaces** with `node-linker=hoisted` so React Native's Metro bundler and native build tools find packages normally (see [ADR 0002](adr/0002-monorepo-pnpm-hoisted.md)).
+- **`packages/learning-engine` is pure logic** (no I/O): the API stores its state and calls it. Everything there is unit-tested with simulated learners, so teaching rules change without touching HTTP or SQL.
 - **`packages/shared` is the contract.** Every request and response body is a Zod schema there. The API validates with it; the app gets the same TypeScript types. Change a field once, both sides see it at compile time.
 
 ## 4. Mobile app (React Native CLI)
@@ -208,19 +210,20 @@ route  →  validate (zod)  →  controller  →  service  →  repository (driz
 
 ### 5.3 Module map
 
-| Module          | Owns                                              | Phase |
-| --------------- | ------------------------------------------------- | ----- |
-| `health`        | liveness and readiness (DB + Redis checks)        | 0     |
-| `auth`          | email OTP, Apple/Google sign-in, tokens, sessions | 0     |
-| `users`         | account, profile, onboarding answers, settings    | 0     |
-| `learning`      | skill graph, placement test, mastery, planner     | 2     |
-| `conversation`  | room tokens, session records, transcripts         | 1     |
-| `feedback`      | corrections, notebook, spaced repetition          | 1–2   |
-| `progress`      | scores, check-ins, streaks, certificates          | 2     |
-| `billing`       | RevenueCat webhooks, entitlements                 | 3     |
-| `notifications` | devices, preferences, gatekeeper, campaigns       | 3     |
-| `offers`        | offer catalogue, eligibility, promo codes         | 3     |
-| `admin`         | admin auth, roles, audit log                      | 3     |
+| Module          | Owns                                                | Phase |
+| --------------- | --------------------------------------------------- | ----- |
+| `health`        | liveness and readiness (DB + Redis checks)          | 0     |
+| `auth`          | email OTP, Apple/Google sign-in, tokens, sessions   | 0     |
+| `users`         | account, profile, onboarding answers, settings      | 0     |
+| `learning`      | mastery, notebook (FSRS), planner, progress, memory | 2     |
+| `assessments`   | placement test and check-ins (adaptive, scored)     | 2     |
+| `conversation`  | room tokens, session records, transcripts           | 1     |
+| `feedback`      | corrections, notebook, spaced repetition            | 1–2   |
+| `progress`      | scores, check-ins, streaks, certificates            | 2     |
+| `billing`       | RevenueCat webhooks, entitlements                   | 3     |
+| `notifications` | devices, preferences, gatekeeper, campaigns         | 3     |
+| `offers`        | offer catalogue, eligibility, promo codes           | 3     |
+| `admin`         | admin auth, roles, audit log                        | 3     |
 
 ### 5.4 API conventions
 

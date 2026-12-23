@@ -1,3 +1,4 @@
+import type { CefrLevel } from './cefr.js';
 import type { Goal } from './user.js';
 
 /**
@@ -17,6 +18,11 @@ export interface Scenario {
   /** The coach's first line, spoken as soon as the learner joins. */
   openingLine: string;
   targetMinutes: number;
+  /** Skill-graph ids this conversation practises (see @voxa/learning-engine). */
+  skills: readonly string[];
+  /** Levels it suits; the planner avoids recommending it far outside this range. */
+  minLevel: CefrLevel;
+  maxLevel: CefrLevel;
 }
 
 export const SCENARIOS = [
@@ -31,6 +37,15 @@ export const SCENARIOS = [
     openingLine:
       "Hi, I'm Maya! It's lovely to meet you. Tell me a little about yourself: what do you do?",
     targetMinutes: 5,
+    skills: [
+      'cd.introduce_self',
+      'cd.describe_job',
+      'fn.questions',
+      'g.present_simple',
+      'cd.small_talk',
+    ],
+    minLevel: 'A1',
+    maxLevel: 'B2',
   },
   {
     id: 'interview_about_you',
@@ -42,6 +57,16 @@ export const SCENARIOS = [
     learnerTask: 'Give a clear 1-minute introduction and answer follow-up questions.',
     openingLine: 'Thanks for coming in today. To start, could you tell me a little about yourself?',
     targetMinutes: 8,
+    skills: [
+      'cd.past_experience',
+      'cd.describe_job',
+      'g.present_perfect',
+      'g.for_since',
+      'v.career',
+      'fl.extended_turns',
+    ],
+    minLevel: 'A2',
+    maxLevel: 'C1',
   },
   {
     id: 'interview_strengths',
@@ -53,6 +78,16 @@ export const SCENARIOS = [
     learnerTask: 'Answer with a real example: situation, what you did, and the result.',
     openingLine: "Let's talk about how you work. What would you say is your greatest strength?",
     targetMinutes: 10,
+    skills: [
+      'cd.strengths_weaknesses',
+      'cd.star_answer',
+      'v.personality',
+      'pr.positive_framing',
+      'fn.cause_effect',
+      'g.past_simple',
+    ],
+    minLevel: 'B1',
+    maxLevel: 'C2',
   },
   {
     id: 'work_standup',
@@ -64,6 +99,15 @@ export const SCENARIOS = [
     learnerTask: 'Give a short, clear update and explain a problem.',
     openingLine: "Morning! Let's keep it quick today. What did you work on yesterday?",
     targetMinutes: 5,
+    skills: [
+      'cd.give_update',
+      'cd.explain_problem',
+      'g.present_perfect',
+      'g.present_continuous',
+      'fn.sequencing',
+    ],
+    minLevel: 'A2',
+    maxLevel: 'B2+',
   },
   {
     id: 'colleague_small_talk',
@@ -75,6 +119,15 @@ export const SCENARIOS = [
     learnerTask: 'Keep a casual conversation going and ask questions back.',
     openingLine: 'Hey! I don’t think we’ve properly met yet. How was your weekend?',
     targetMinutes: 5,
+    skills: [
+      'cd.small_talk',
+      'fn.reacting',
+      'pr.small_talk_norms',
+      'g.past_simple',
+      'fn.questions',
+    ],
+    minLevel: 'A2',
+    maxLevel: 'B2+',
   },
   {
     id: 'hotel_problem',
@@ -86,6 +139,15 @@ export const SCENARIOS = [
     learnerTask: 'Describe the problem politely and agree on a solution.',
     openingLine: 'Good evening, front desk. How can I help you?',
     targetMinutes: 5,
+    skills: [
+      'cd.handle_service_issue',
+      'cd.explain_problem',
+      'pr.softening',
+      'fn.requests',
+      'g.indirect_questions',
+    ],
+    minLevel: 'A2',
+    maxLevel: 'B2',
   },
   {
     id: 'professor_office_hours',
@@ -97,6 +159,115 @@ export const SCENARIOS = [
     learnerTask: 'Explain what you need and ask for help politely.',
     openingLine: 'Come in, come in. What can I help you with today?',
     targetMinutes: 6,
+    skills: [
+      'fn.requests',
+      'pr.softening',
+      'g.indirect_questions',
+      'cd.explain_problem',
+      'pr.formal_informal',
+    ],
+    minLevel: 'B1',
+    maxLevel: 'C1',
+  },
+  {
+    id: 'cafe_order',
+    title: 'At the café',
+    subtitle: 'Order, ask questions and pay',
+    goals: ['travel', 'daily_life'],
+    coachRole:
+      'A friendly barista in a busy café. Take the order, ask about size, milk and whether it is to take away, and mention a special of the day.',
+    learnerTask: 'Order food and a drink, ask one question and pay.',
+    openingLine: 'Hi there! What can I get for you today?',
+    targetMinutes: 4,
+    skills: ['cd.order_food', 'fn.requests', 'v.food', 'g.modals_can_could', 'l.numbers'],
+    minLevel: 'A1',
+    maxLevel: 'B1',
+  },
+  {
+    id: 'weekend_plans',
+    title: 'Making weekend plans',
+    subtitle: 'Suggest, agree and arrange a time',
+    goals: ['daily_life', 'study_abroad', 'travel'],
+    coachRole:
+      'A friend trying to plan something fun together this weekend. Suggest a couple of ideas, have one small scheduling conflict, and agree on a time and place.',
+    learnerTask: 'Suggest a plan, react to ideas and agree on when and where.',
+    openingLine: 'So, are you free this weekend? I was thinking we could do something fun.',
+    targetMinutes: 5,
+    skills: [
+      'cd.make_plans',
+      'fn.suggestions',
+      'g.future_going_to',
+      'g.present_continuous_future',
+      'g.prepositions_time_place',
+    ],
+    minLevel: 'A2',
+    maxLevel: 'B1+',
+  },
+  {
+    id: 'meeting_disagree',
+    title: 'Disagree in a meeting',
+    subtitle: 'Push back politely and propose an alternative',
+    goals: ['work'],
+    coachRole:
+      "A colleague in a project meeting who proposes moving the launch date earlier. Defend the idea with reasons, but be open to a good alternative. Ask the learner's opinion directly.",
+    learnerTask: 'Disagree politely, explain why and propose a better option.',
+    openingLine:
+      "Okay, so my proposal is that we launch two weeks earlier than planned. I think we can do it. What's your view?",
+    targetMinutes: 7,
+    skills: [
+      'cd.meeting_participation',
+      'fn.agree_disagree',
+      'cd.propose_solution',
+      'pr.softening',
+      'g.conditionals_1',
+      'v.business_meetings',
+    ],
+    minLevel: 'B1',
+    maxLevel: 'C2',
+  },
+  {
+    id: 'salary_negotiation',
+    title: 'Negotiate an offer',
+    subtitle: 'Discuss salary and conditions with confidence',
+    goals: ['job_interview', 'work'],
+    coachRole:
+      'A recruiter who has just offered the learner a job. The salary is a little below what they hoped. Be friendly, have some flexibility, and ask them to justify their request.',
+    learnerTask: 'Thank them, ask for a better offer with reasons and agree on next steps.',
+    openingLine:
+      "Great news: we'd love to offer you the position! The starting salary would be 48,000. How does that sound?",
+    targetMinutes: 7,
+    skills: [
+      'cd.negotiate',
+      'pr.softening',
+      'g.conditionals_2',
+      'fn.cause_effect',
+      'v.career',
+      'l.numbers',
+    ],
+    minLevel: 'B1+',
+    maxLevel: 'C2',
+  },
+  {
+    id: 'seminar_discussion',
+    title: 'Seminar discussion',
+    subtitle: 'Share and defend an idea in class',
+    goals: ['study_abroad', 'exam'],
+    coachRole:
+      'A fellow student in a university seminar on whether social media does more harm than good. Share a view, ask for theirs, and challenge it with a counterpoint.',
+    learnerTask: 'Give an opinion with evidence, respond to a counterpoint and ask a question.',
+    openingLine:
+      "So today's question is whether social media does more harm than good. I'm honestly not sure. Where do you stand?",
+    targetMinutes: 7,
+    skills: [
+      'cd.academic_discussion',
+      'cd.opinion_reasons',
+      'fn.hedging',
+      'fn.contrast',
+      'v.academic',
+      'cd.discuss_pros_cons',
+    ],
+    minLevel: 'B1+',
+    maxLevel: 'C2',
   },
 ] as const satisfies readonly Scenario[];
 
@@ -105,6 +276,17 @@ export const SCENARIO_IDS = SCENARIOS.map((s) => s.id) as [ScenarioId, ...Scenar
 
 export function findScenario(id: string): Scenario | undefined {
   return SCENARIOS.find((s) => s.id === id);
+}
+
+/** Session "scenario" ids used for assessments (not selectable as conversations). */
+export const ASSESSMENT_SCENARIO_TITLES: Record<string, string> = {
+  placement: 'Find your level',
+  checkin: 'Progress check-in',
+};
+
+/** A learner-facing title for any session, conversation or assessment. */
+export function sessionTitle(scenarioId: string): string {
+  return findScenario(scenarioId)?.title ?? ASSESSMENT_SCENARIO_TITLES[scenarioId] ?? scenarioId;
 }
 
 /** Scenarios for a goal, most relevant first; "Meet Maya" is always offered. */

@@ -6,3 +6,4 @@ export * from './user.js';
 export * from './tokens.js';
 export * from './scenarios.js';
 export * from './conversation.js';
+export * from './learning.js';
