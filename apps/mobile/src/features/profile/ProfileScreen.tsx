@@ -107,6 +107,12 @@ export function ProfileScreen() {
         label={en.memories.open}
         onPress={() => navigation.navigate('Memories')}
       />
+      <Button
+        kind="secondary"
+        label={en.support.open}
+        onPress={() => navigation.navigate('Help')}
+        testID="profile-help"
+      />
       <Button kind="secondary" label={en.profile.signOut} onPress={signOut} />
       <Button kind="ghost" label={en.profile.deleteAccount} onPress={confirmDelete} />
     </Screen>

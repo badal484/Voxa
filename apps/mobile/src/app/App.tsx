@@ -33,6 +33,7 @@ const linking: LinkingOptions<RootStackParams> = {
       Main: { screens: { Today: 'today', Notebook: 'notebook', Progress: 'progress' } },
       Paywall: 'paywall',
       Inbox: 'inbox',
+      SupportRequests: 'support',
     },
   },
 };

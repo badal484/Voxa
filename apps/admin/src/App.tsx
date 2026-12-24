@@ -9,6 +9,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { Offers } from './pages/Offers';
 import { PromoCodes } from './pages/PromoCodes';
+import { SupportQueue, SupportTicketView } from './pages/Support';
 import { UserDetail } from './pages/UserDetail';
 import { Users } from './pages/Users';
 
@@ -18,6 +19,8 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <Home /> },
+      { path: 'support', element: <SupportQueue /> },
+      { path: 'support/:id', element: <SupportTicketView /> },
       { path: 'users', element: <Users /> },
       { path: 'users/:id', element: <UserDetail /> },
       { path: 'campaigns', element: <Campaigns /> },

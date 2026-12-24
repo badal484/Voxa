@@ -1,5 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import type { AssessmentKind } from '@voxa/shared';
+import type { AssessmentKind, SupportCategory } from '@voxa/shared';
 
 export type OnboardingStackParams = {
   Welcome: undefined;
@@ -36,6 +36,11 @@ export type RootStackParams = {
   Inbox: undefined;
   NotificationSettings: undefined;
   PushPrompt: undefined;
+  Help: undefined;
+  /** `sessionId`: the conversation a report or problem is about. */
+  ContactSupport: { category?: SupportCategory; sessionId?: string };
+  SupportRequests: undefined;
+  SupportTicket: { ticketId: string };
 };
 
 declare global {

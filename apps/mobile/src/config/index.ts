@@ -22,4 +22,6 @@ export const config = {
   },
   termsUrl: 'https://voxa.app/terms',
   privacyUrl: 'https://voxa.app/privacy',
+  /** For people who can't sign in (everyone else writes from Help and support). */
+  supportEmail: 'support@voxa.app',
 } as const;

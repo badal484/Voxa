@@ -81,6 +81,14 @@ export const TEMPLATES = {
       deepLink: DEEP_LINKS.paywall,
     }),
   },
+  support_reply: {
+    category: 'account',
+    render: (v) => ({
+      title: `We replied to your request #${v.number}`,
+      body: 'Tap to read our answer.',
+      deepLink: DEEP_LINKS.support,
+    }),
+  },
   billing_issue: {
     category: 'account',
     render: () => ({

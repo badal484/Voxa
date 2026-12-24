@@ -132,24 +132,27 @@ API tests need Postgres and Redis running (`pnpm db:up`). They use the `voxa_tes
 
 ## API at a glance
 
-| Method | Path                             | Purpose                                  |
-| ------ | -------------------------------- | ---------------------------------------- |
-| POST   | `/v1/auth/email/request-code`    | Email a 6-digit sign-in code             |
-| POST   | `/v1/auth/email/verify`          | Exchange the code for tokens             |
-| POST   | `/v1/auth/refresh`               | Rotate the refresh token                 |
-| POST   | `/v1/auth/logout`                | Revoke the session                       |
-| GET    | `/v1/me`                         | Current user and learner profile         |
-| PATCH  | `/v1/me/profile`                 | Update profile, complete onboarding      |
-| DELETE | `/v1/me`                         | Schedule account deletion (30-day grace) |
-| POST   | `/v1/conversations/text`         | Start a text chat (coach writes first)   |
-| POST   | `/v1/conversations/:id/messages` | Send a text-chat message, get the reply  |
-| POST   | `/v1/conversations/:id/end`      | End a text chat and prepare feedback     |
-| GET    | `/v1/billing`                    | Plan, status and today's minutes         |
-| POST   | `/v1/billing/refresh`            | Re-check the store after a purchase      |
-| POST   | `/v1/billing/redeem`             | Redeem a promo code                      |
-| GET    | `/v1/offers/active`              | The learner's current offer, if any      |
-| GET    | `/v1/notifications/inbox`        | Last 30 days of messages                 |
-| PUT    | `/v1/notifications/preferences`  | Categories, reminder time, consent       |
-| POST   | `/webhooks/revenuecat`           | RevenueCat events                        |
-| ANY    | `/admin/v1/*`                    | Admin panel API (code + TOTP sessions)   |
-| GET    | `/health/live`, `/health/ready`  | Liveness and readiness                   |
+| Method | Path                               | Purpose                                  |
+| ------ | ---------------------------------- | ---------------------------------------- |
+| POST   | `/v1/auth/email/request-code`      | Email a 6-digit sign-in code             |
+| POST   | `/v1/auth/email/verify`            | Exchange the code for tokens             |
+| POST   | `/v1/auth/refresh`                 | Rotate the refresh token                 |
+| POST   | `/v1/auth/logout`                  | Revoke the session                       |
+| GET    | `/v1/me`                           | Current user and learner profile         |
+| PATCH  | `/v1/me/profile`                   | Update profile, complete onboarding      |
+| DELETE | `/v1/me`                           | Schedule account deletion (30-day grace) |
+| POST   | `/v1/conversations/text`           | Start a text chat (coach writes first)   |
+| POST   | `/v1/conversations/:id/messages`   | Send a text-chat message, get the reply  |
+| POST   | `/v1/conversations/:id/end`        | End a text chat and prepare feedback     |
+| GET    | `/v1/billing`                      | Plan, status and today's minutes         |
+| POST   | `/v1/billing/refresh`              | Re-check the store after a purchase      |
+| POST   | `/v1/billing/redeem`               | Redeem a promo code                      |
+| GET    | `/v1/offers/active`                | The learner's current offer, if any      |
+| GET    | `/v1/support/tickets`              | The learner's help requests and unread   |
+| POST   | `/v1/support/tickets`              | Ask for help (topic, message, device)    |
+| POST   | `/v1/support/tickets/:id/messages` | Reply in a help request                  |
+| GET    | `/v1/notifications/inbox`          | Last 30 days of messages                 |
+| PUT    | `/v1/notifications/preferences`    | Categories, reminder time, consent       |
+| POST   | `/webhooks/revenuecat`             | RevenueCat events                        |
+| ANY    | `/admin/v1/*`                      | Admin panel API (code + TOTP sessions)   |
+| GET    | `/health/live`, `/health/ready`    | Liveness and readiness                   |

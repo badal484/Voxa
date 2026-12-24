@@ -14,6 +14,7 @@ What Voxa collects, as the code stands. Re-check this before every release that 
 | Corrections, skill progress, review cards, scores, CEFR level                                   | Created by Voxa                            | Until deletion                                                                       | Teaching and progress                                                    |
 | Coach memories ("Has an interview on Friday")                                                   | Created from conversations                 | Until the learner erases them or deletes the account                                 | Personal follow-ups; shown and erasable in the app                       |
 | Purchase history and subscription status                                                        | App Store / Google Play through RevenueCat | Until deletion (raw store events kept as purchase records)                           | Access to paid plans                                                     |
+| Support requests: messages, topic, app and OS version, the conversation reported                | Help and support in the app                | Until account deletion                                                               | Answering the learner's request                                          |
 | Push token, time zone, locale, app version, device name                                         | The device                                 | Until sign-out or deletion                                                           | Reminders at local times; account security (which devices are signed in) |
 | IP address                                                                                      | Every request                              | Short-lived in rate limits and server logs                                           | Security and abuse limits                                                |
 
@@ -46,7 +47,7 @@ Before launch:
 | Contact Info   | Email Address       | Sign-in                                                                                                                                                  |
 | Contact Info   | Name                | Optional display name                                                                                                                                    |
 | User Content   | Audio Data          | Streamed for transcription, not stored. Apple counts data sent off the device as collected unless it's handled only in real time; declare it to be safe. |
-| User Content   | Other User Content  | Transcripts, text-chat messages, coach memories. Also Product Personalization.                                                                           |
+| User Content   | Other User Content  | Transcripts, text-chat and support messages, coach memories. Also Product Personalization.                                                               |
 | Purchases      | Purchase History    | Subscription status                                                                                                                                      |
 | Identifiers    | User ID             | Account id                                                                                                                                               |
 | Usage Data     | Product Interaction | Practice history, streaks and progress. Also Product Personalization.                                                                                    |
@@ -67,7 +68,7 @@ Before launch:
 | Personal info       | Name                                                 | Yes       | No                              | Optional                | App functionality, Personalization    |
 | Personal info       | Other info (age band, first language, goal, job)     | Yes       | No                              | Required (job optional) | Personalization                       |
 | Audio               | Voice or sound recordings                            | Yes       | **Yes**, processed in real time | Required for calls      | App functionality                     |
-| Messages            | Other in-app messages (text chat)                    | Yes       | No                              | Optional                | App functionality                     |
+| Messages            | Other in-app messages (text chat, support)           | Yes       | No                              | Optional                | App functionality                     |
 | App activity        | Other user-generated content (transcripts, memories) | Yes       | No                              | Required                | App functionality, Personalization    |
 | App activity        | Other actions (practice history, streaks)            | Yes       | No                              | Required                | App functionality, Personalization    |
 | Financial info      | Purchase history                                     | Yes       | No                              | Optional                | App functionality                     |

@@ -25,6 +25,8 @@ import { learningRoutes } from './modules/learning/learning.routes.js';
 import { offersRoutes } from './modules/offers/offers.routes.js';
 import { OffersService } from './modules/offers/offers.service.js';
 import { notificationsRoutes } from './modules/notifications/notifications.routes.js';
+import { supportRoutes } from './modules/support/support.routes.js';
+import { SupportService } from './modules/support/support.service.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { LearningService } from './modules/learning/learning.service.js';
 import { usersRoutes } from './modules/users/users.routes.js';
@@ -82,9 +84,10 @@ export function createApp(deps: Deps): Express {
   const adminAuth = new AdminAuthService(deps);
   const adminService = new AdminService(deps, adminAuth, billing);
   const campaigns = new CampaignsService(deps, adminAuth, notifications);
+  const support = new SupportService(deps, notifications, billing, adminAuth);
 
   app.use('/health', healthRoutes(deps));
-  app.use('/admin/v1', adminRoutes(deps, adminAuth, adminService, campaigns));
+  app.use('/admin/v1', adminRoutes(deps, adminAuth, adminService, campaigns, support));
   app.use('/v1/auth', authRoutes(deps, auth, tokens));
   app.use('/v1/me', usersRoutes(deps, users, auth, tokens));
   app.use('/v1/conversations', conversationsRoutes(deps, conversations, tokens));
@@ -92,6 +95,7 @@ export function createApp(deps: Deps): Express {
   app.use('/v1/billing', billingRoutes(deps, billing, tokens));
   app.use('/v1/offers', offersRoutes(deps, offers, tokens));
   app.use('/v1/notifications', notificationsRoutes(deps, notifications, tokens));
+  app.use('/v1/support', supportRoutes(deps, support, tokens));
   app.use('/v1', learningRoutes(deps, learning, tokens));
   app.use('/webhooks', webhooksRoutes(deps, billing));
   // The transcript of a 15-minute session can approach 100 KB.

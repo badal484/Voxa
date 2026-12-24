@@ -1,11 +1,12 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Linking, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { CodeInput } from '../../components/CodeInput';
 import { Screen } from '../../components/Screen';
 import { StepHeader } from '../../components/StepHeader';
 import { Text } from '../../components/Text';
+import { config } from '../../config';
 import { en } from '../../i18n/en';
 import type { OnboardingStackParams } from '../../navigation/types';
 import { api } from '../../services/api';
@@ -93,6 +94,17 @@ export function CodeScreen({ route, navigation }: Props) {
           onPress={resend}
         />
         <Button kind="ghost" label={en.code.changeEmail} onPress={() => navigation.goBack()} />
+        {/* Signed-out learners can't open a request in the app, so they email us. */}
+        <Button
+          kind="ghost"
+          label={en.support.needHelp}
+          onPress={() =>
+            void Linking.openURL(
+              `mailto:${config.supportEmail}?subject=${encodeURIComponent('Sign-in help')}`,
+            ).catch(() => undefined)
+          }
+          testID="code-help"
+        />
       </View>
     </Screen>
   );

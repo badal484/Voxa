@@ -23,6 +23,9 @@ import type {
   RedeemCodeResponse,
   RegisterDeviceBody,
   TextConversation,
+  CreateSupportTicketBody,
+  SupportTicket,
+  SupportTicketSummary,
   UpdatePreferencesBody,
 } from '@voxa/shared';
 import { Platform } from 'react-native';
@@ -149,6 +152,32 @@ export const api = {
     apiClient.request<NotificationPreferences>('/v1/notifications/preferences', {
       method: 'PUT',
       body,
+    }),
+  // Support
+  supportTickets: () =>
+    apiClient.request<{ items: SupportTicketSummary[]; unread: number }>('/v1/support/tickets'),
+  supportTicket: (id: string) => apiClient.request<SupportTicket>(`/v1/support/tickets/${id}`),
+  createSupportTicket: (body: Omit<CreateSupportTicketBody, 'device'>) =>
+    apiClient.request<SupportTicket>('/v1/support/tickets', {
+      method: 'POST',
+      body: {
+        ...body,
+        device: {
+          platform: device.platform,
+          appVersion: device.appVersion,
+          osVersion: String(Platform.Version),
+        },
+      },
+    }),
+  replySupportTicket: (id: string, message: string) =>
+    apiClient.request<SupportTicket>(`/v1/support/tickets/${id}/messages`, {
+      method: 'POST',
+      body: { message },
+    }),
+  resolveSupportTicket: (id: string) =>
+    apiClient.request<SupportTicket>(`/v1/support/tickets/${id}/resolve`, {
+      method: 'POST',
+      body: {},
     }),
   deleteAccount: () =>
     apiClient.request<{ deletionScheduled: true; graceDays: number }>('/v1/me', {

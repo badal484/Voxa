@@ -5,6 +5,7 @@ import { Button } from './ui';
 
 const NAV: { to: string; label: string; perm: AdminPermission }[] = [
   { to: '/', label: 'Dashboard', perm: 'dashboard.read' },
+  { to: '/support', label: 'Support', perm: 'support.read' },
   { to: '/users', label: 'Users', perm: 'users.read' },
   { to: '/campaigns', label: 'Campaigns', perm: 'campaigns.read' },
   { to: '/offers', label: 'Offers', perm: 'offers.read' },

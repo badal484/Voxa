@@ -12,6 +12,10 @@ import { PushPromptScreen } from '../features/notifications/PushPromptScreen';
 import { PaywallScreen } from '../features/paywall/PaywallScreen';
 import { TextChatScreen } from '../features/conversation/TextChatScreen';
 import { RedeemCodeScreen } from '../features/paywall/RedeemCodeScreen';
+import { ContactSupportScreen } from '../features/support/ContactSupportScreen';
+import { HelpScreen } from '../features/support/HelpScreen';
+import { SupportRequestsScreen } from '../features/support/SupportRequestsScreen';
+import { SupportTicketScreen } from '../features/support/SupportTicketScreen';
 import { AgeScreen } from '../features/onboarding/AgeScreen';
 import { DailyGoalScreen } from '../features/onboarding/DailyGoalScreen';
 import { GoalScreen } from '../features/onboarding/GoalScreen';
@@ -112,6 +116,26 @@ export function RootNavigator() {
           <Root.Screen
             name="NotificationSettings"
             component={NotificationSettingsScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="Help"
+            component={HelpScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="ContactSupport"
+            component={ContactSupportScreen}
+            options={{ animation: 'slide_from_bottom' }}
+          />
+          <Root.Screen
+            name="SupportRequests"
+            component={SupportRequestsScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="SupportTicket"
+            component={SupportTicketScreen}
             options={{ animation: 'slide_from_right' }}
           />
           <Root.Screen

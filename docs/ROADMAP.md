@@ -63,6 +63,8 @@ See [ADR 0007](adr/0007-hardening-and-launch.md).
 - ✅ HTTP load test and baseline; voice load-test plan ([LOAD_TESTING.md](LOAD_TESTING.md))
 - ✅ Security review with fixes ([SECURITY_REVIEW.md](SECURITY_REVIEW.md)); weekly dependency audit; admin CSP; Android release signing
 - ✅ Store listing text, privacy labels and Data safety answers, release and staged-rollout runbook ([launch/](launch/))
+- ✅ Support: help centre with searchable answers, requests from the app (and "Report a problem" on feedback), a support queue in the admin panel, AI-drafted replies a person checks and sends ([ADR 0009](adr/0009-support.md))
+- ⬜ Support: email channel into the queue, saved replies, satisfaction rating, help in other languages
 - ⬜ Voice load test with simulated learners (client not built)
 - ⬜ Launch blockers that need a person: legal advice on children's data, review account, crash reporting, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
 - ⬜ Soft launch in 1–2 countries, then staged rollout

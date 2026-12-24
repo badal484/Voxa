@@ -11,3 +11,4 @@ export * from './billing.js';
 export * from './notifications.js';
 export * from './offers.js';
 export * from './admin.js';
+export * from './support.js';

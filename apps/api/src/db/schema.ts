@@ -728,6 +728,73 @@ export type AdminUserRow = typeof adminUsers.$inferSelect;
 
 export type AssessmentRow = typeof assessments.$inferSelect;
 export type NotebookCardRow = typeof notebookCards.$inferSelect;
+// ─── Support ────────────────────────────────────────────────────────────────
+
+export const supportCategory = pgEnum('support_category', [
+  'question',
+  'technical',
+  'billing',
+  'account',
+  'feedback',
+  'report_reply',
+]);
+export const supportStatus = pgEnum('support_status', ['open', 'waiting', 'resolved']);
+export const supportPriority = pgEnum('support_priority', ['low', 'normal', 'high', 'urgent']);
+export const supportAuthor = pgEnum('support_author', ['learner', 'team', 'note']);
+
+/** A learner's request for help: one thread with the team. Deleted with the account. */
+export const supportTickets = pgTable(
+  'support_tickets',
+  {
+    id: uuid('id').primaryKey(),
+    /** Short number to quote ("request #1042"). */
+    number: integer('number').notNull().generatedAlwaysAsIdentity({ startWith: 1001 }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    category: supportCategory('category').notNull(),
+    status: supportStatus('status').notNull().default('open'),
+    priority: supportPriority('priority').notNull().default('normal'),
+    subject: varchar('subject', { length: 120 }).notNull(),
+    assigneeId: uuid('assignee_id').references(() => adminUsers.id, { onDelete: 'set null' }),
+    sessionId: uuid('session_id').references(() => conversationSessions.id, {
+      onDelete: 'set null',
+    }),
+    platform: varchar('platform', { length: 16 }),
+    appVersion: varchar('app_version', { length: 32 }),
+    osVersion: varchar('os_version', { length: 32 }),
+    /** Who wrote last (learner | team): the queue shows who is waiting. */
+    lastFrom: varchar('last_from', { length: 16 }).notNull().default('learner'),
+    learnerUnread: boolean('learner_unread').notNull().default(false),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('support_tickets_number_key').on(t.number),
+    index('support_tickets_user_idx').on(t.userId, t.lastMessageAt),
+    index('support_tickets_queue_idx').on(t.status, t.lastMessageAt),
+  ],
+);
+
+export const supportMessages = pgTable(
+  'support_messages',
+  {
+    id: uuid('id').primaryKey(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    /** note = visible to the team only. */
+    author: supportAuthor('author').notNull(),
+    adminId: uuid('admin_id').references(() => adminUsers.id, { onDelete: 'set null' }),
+    body: varchar('body', { length: 4000 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('support_messages_ticket_idx').on(t.ticketId, t.createdAt)],
+);
+
+export type SupportTicketRow = typeof supportTickets.$inferSelect;
+
 export type ConversationSessionRow = typeof conversationSessions.$inferSelect;
 export type CorrectionRow = typeof corrections.$inferSelect;
 export type UserRow = typeof users.$inferSelect;

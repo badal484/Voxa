@@ -22,6 +22,8 @@ export function openDeepLink(
       return navigation.navigate('Paywall', { reason: 'offer' });
     case DEEP_LINKS.inbox:
       return navigation.navigate('Inbox');
+    case DEEP_LINKS.support:
+      return navigation.navigate('SupportRequests');
     default:
       return navigation.navigate('Main', { screen: 'Today' });
   }

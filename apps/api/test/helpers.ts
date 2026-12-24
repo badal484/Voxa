@@ -9,6 +9,7 @@ import { RateLimiter } from '../src/infra/rate-limit.js';
 import { createRedis, type Redis } from '../src/infra/redis.js';
 import type { AnswerScore, ScoreInput } from '../src/modules/assessments/scorer.js';
 import type { TextCoachInput } from '../src/modules/conversations/text-coach.js';
+import type { SupportDraftInput } from '../src/modules/support/drafter.js';
 import type { PushMessage, PushResult } from '../src/modules/notifications/push.js';
 
 export interface TestContext {
@@ -26,6 +27,8 @@ export interface TestContext {
   pushes: { sent: { tokens: string[]; message: PushMessage }[]; dead: Set<string> };
   /** The fake text coach: set `fn` to change replies (throw to simulate an outage). */
   coach: { fn: (input: TextCoachInput) => string | Promise<string>; calls: TextCoachInput[] };
+  /** What the fake support drafter was asked. */
+  drafts: SupportDraftInput[];
   close: () => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -74,6 +77,7 @@ export async function createTestContext(
     calls: [],
   };
   const pushes: TestContext['pushes'] = { sent: [], dead: new Set() };
+  const drafts: SupportDraftInput[] = [];
   const coach: TestContext['coach'] = {
     fn: ({ turns }) => (turns.length === 0 ? 'Hi! How was your day?' : `Reply ${turns.length}`),
     calls: [],
@@ -109,6 +113,12 @@ export async function createTestContext(
         return coach.fn(input);
       },
     },
+    supportDrafter: {
+      draft: async (input) => {
+        drafts.push(input);
+        return `Hi ${input.learner.displayName ?? 'there'}, thanks for writing.\n\nVoxa Support`;
+      },
+    },
     now: () => clock.now,
   };
   return {
@@ -121,8 +131,10 @@ export async function createTestContext(
     pushes,
     campaignJobs,
     coach,
+    drafts,
     async reset() {
       coach.calls.length = 0;
+      drafts.length = 0;
       coach.fn = ({ turns }) =>
         turns.length === 0 ? 'Hi! How was your day?' : `Reply ${turns.length}`;
       pushes.sent.length = 0;

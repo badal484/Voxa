@@ -6,6 +6,8 @@ import {
   learnerProfiles,
   notebookCards,
   subscriptions,
+  supportMessages,
+  supportTickets,
   users,
 } from '../../db/schema.js';
 import { localDay, streakDays } from '../../lib/days.js';
@@ -37,6 +39,8 @@ export interface JourneySnapshot {
   lastAssessment: { id: string; completedAt: Date } | null;
   trials: { id: string; expiresAt: Date }[];
   billingIssues: { id: string; expiresAt: Date | null }[];
+  /** Unread team replies to the learner's help requests (latest message of each). */
+  supportReplies: { messageId: string; number: number }[];
 }
 
 const daysBetween = (a: Date, b: Date) => Math.floor((b.getTime() - a.getTime()) / DAY_MS);
@@ -49,6 +53,16 @@ export function journeyMessages(s: JourneySnapshot, now: Date): NotifyRequest[] 
   const out: NotifyRequest[] = [];
   const dateLabel = (d: Date) =>
     d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+  // Support replies sent during quiet hours were held back; announce them now (once each).
+  for (const r of s.supportReplies) {
+    out.push({
+      templateKey: 'support_reply',
+      vars: { number: r.number },
+      dedupeKey: `support_reply:${r.messageId}`,
+      deferrable: true,
+    });
+  }
 
   // Account: honest warnings, required for trust (and by store guidelines).
   for (const t of s.trials) {
@@ -214,7 +228,10 @@ export class JourneyRunner {
     let sent = 0;
     let optionalSent = false;
     for (const req of journeyMessages(snapshot, this.deps.now())) {
-      const account = req.templateKey === 'trial_ending' || req.templateKey === 'billing_issue';
+      const account =
+        req.templateKey === 'trial_ending' ||
+        req.templateKey === 'billing_issue' ||
+        req.templateKey === 'support_reply';
       // At most one optional message per learner per hour; the gatekeeper caps the day.
       if (!account && optionalSent) break;
       const outcome = await this.notifications.notify(u.id, req);
@@ -289,6 +306,23 @@ export class JourneyRunner {
         ),
       );
     const prefs = await this.notifications.preferences(u.id);
+    // The newest team message of each unread request (one notice per reply, deduped by id).
+    const teamMessages = await db
+      .select({ number: supportTickets.number, messageId: supportMessages.id })
+      .from(supportMessages)
+      .innerJoin(supportTickets, eq(supportTickets.id, supportMessages.ticketId))
+      .where(
+        and(
+          eq(supportTickets.userId, u.id),
+          eq(supportTickets.learnerUnread, true),
+          eq(supportTickets.lastFrom, 'team'),
+          eq(supportMessages.author, 'team'),
+          gte(supportMessages.createdAt, new Date(at.getTime() - 7 * DAY_MS)),
+        ),
+      )
+      .orderBy(desc(supportMessages.createdAt));
+    const seen = new Set<number>();
+    const replies = teamMessages.filter((m) => !seen.has(m.number) && seen.add(m.number));
 
     const practiceTimes = recent.map((r) => r.createdAt);
     const lastPracticeAt = last?.at ?? null;
@@ -322,6 +356,7 @@ export class JourneyRunner {
       billingIssues: subs
         .filter((s) => s.status === 'billing_issue' && (!s.expiresAt || s.expiresAt > at))
         .map((s) => ({ id: s.id, expiresAt: s.expiresAt })),
+      supportReplies: replies,
     };
   }
 }

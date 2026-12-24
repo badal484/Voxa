@@ -134,4 +134,83 @@ describe('admin panel', () => {
     expect(await screen.findByLabelText('Work email')).toBeTruthy();
     expect(sessionStorage.getItem('voxa.admin.token')).toBeNull();
   });
+
+  it('answers a support request: AI draft, check, send', async () => {
+    setToken('tok');
+    const now = new Date().toISOString();
+    const item = {
+      id: 't1',
+      number: 1001,
+      category: 'billing',
+      subject: 'My minutes ran out early',
+      status: 'open',
+      priority: 'high',
+      learner: { id: 'u1', displayName: 'Priya', plan: 'pro', childMode: false },
+      assignee: null,
+      lastFrom: 'learner',
+      createdAt: now,
+      lastMessageAt: now,
+    };
+    const detail = {
+      ...item,
+      context: { platform: 'android', appVersion: '1.0.0', osVersion: '15', sessionId: null },
+      learnerProfile: {
+        nativeLanguage: 'hi',
+        cefrLevel: 'B1',
+        ageBand: '25_34',
+        teenMode: false,
+        joinedAt: now,
+        todayMinutesUsed: 30,
+        todayMinutesLimit: 30,
+      },
+      messages: [
+        {
+          id: 'm1',
+          from: 'learner',
+          authorName: null,
+          body: 'My minutes ran out early',
+          createdAt: now,
+        },
+      ],
+    };
+    let sent: unknown;
+    mockApi({
+      'GET /auth/me': () => ({
+        json: me('support', ['dashboard.read', 'users.read', 'support.read', 'support.write']),
+      }),
+      'GET /dashboard': () => ({ json: dashboard }),
+      'GET /support/tickets': () => ({
+        json: { items: [item], counts: { open: 1, waiting: 0, resolved: 0 } },
+      }),
+      'GET /support/tickets/t1': () => ({ json: detail }),
+      'POST /support/tickets/t1/draft': () => ({
+        json: { draft: 'Hi Priya, sorry! [Agent: check usage]\n\nVoxa Support' },
+      }),
+      'POST /support/tickets/t1/messages': (b) => {
+        sent = b;
+        return { json: { ...detail, status: 'waiting' } };
+      },
+    });
+    renderApp();
+    fireEvent.click(await screen.findByRole('link', { name: 'Support' }));
+    fireEvent.click(await screen.findByRole('link', { name: /#1001 My minutes ran out early/ }));
+    expect(await screen.findByText('30 / 30')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Draft a reply with AI' }));
+    const box = screen.getByLabelText('Message') as HTMLTextAreaElement;
+    await waitFor(() => expect(box.value).toContain('Hi Priya'));
+    // Agent notes must go before anything can be sent.
+    expect((screen.getByRole('button', { name: 'Send reply' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.change(box, { target: { value: 'Hi Priya, we fixed it.\n\nVoxa Support' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send and resolve' }));
+    await waitFor(() =>
+      expect(sent).toEqual({
+        message: 'Hi Priya, we fixed it.\n\nVoxa Support',
+        internal: false,
+        resolve: true,
+      }),
+    );
+  });
 });

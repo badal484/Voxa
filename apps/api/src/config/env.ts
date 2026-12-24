@@ -60,6 +60,8 @@ const envSchema = z
     // Text chat (fallback when the learner can't speak). The learner waits for each reply.
     TEXT_COACH_MODEL: z.string().min(1).default('claude-opus-5-6'),
     TEXT_COACH_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
+    SUPPORT_DRAFT_MODEL: z.string().min(1).default('claude-opus-5-6'),
+    SUPPORT_DRAFT_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
 
     // Billing (RevenueCat). The webhook's Authorization header must equal this value exactly.
     REVENUECAT_WEBHOOK_AUTH: z.string().min(16).optional(),

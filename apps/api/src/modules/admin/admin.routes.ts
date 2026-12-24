@@ -3,6 +3,8 @@ import {
   adminRequestCodeBodySchema,
   adminTotpBodySchema,
   adminUpdateBodySchema,
+  adminSupportReplyBodySchema,
+  adminSupportUpdateBodySchema,
   adminVerifyCodeBodySchema,
   auditQuerySchema,
   campaignBodySchema,
@@ -13,6 +15,7 @@ import {
   promoCodeBodySchema,
   revealPiiBodySchema,
   segmentRulesSchema,
+  supportQueueQuerySchema,
   userActionBodySchema,
   userSearchQuerySchema,
 } from '@voxa/shared';
@@ -23,6 +26,7 @@ import { AppError } from '../../lib/errors.js';
 import { parse } from '../../middleware/validate.js';
 import { can, requireAdmin, type AdminAuthService } from './admin-auth.service.js';
 import type { AdminService } from './admin.service.js';
+import type { SupportService } from '../support/support.service.js';
 import type { CampaignsService } from './campaigns.service.js';
 import { segmentCount } from './segments.js';
 
@@ -38,6 +42,7 @@ export function adminRoutes(
   auth: AdminAuthService,
   admin: AdminService,
   campaigns: CampaignsService,
+  support: SupportService,
 ): Router {
   const r = Router();
   r.use((_req, res, next) => {
@@ -94,6 +99,33 @@ export function adminRoutes(
 
   r.get('/dashboard', can('dashboard.read'), async (_req, res) => {
     res.json(await admin.dashboard());
+  });
+
+  // ─── Support ──────────────────────────────────────────────────────────────
+  r.get('/support/tickets', can('support.read'), async (req, res) => {
+    res.json(await support.queue(requireAdmin(req), parse(supportQueueQuerySchema, req.query)));
+  });
+  r.get('/support/tickets/:id', can('support.read'), async (req, res) => {
+    res.json(await support.detail(parse(idParam, req.params).id));
+  });
+  r.post('/support/tickets/:id/messages', can('support.write'), async (req, res) => {
+    const b = parse(adminSupportReplyBodySchema, req.body);
+    res.json(await support.teamReply(requireAdmin(req), parse(idParam, req.params).id, b));
+  });
+  r.patch('/support/tickets/:id', can('support.write'), async (req, res) => {
+    const b = parse(adminSupportUpdateBodySchema, req.body);
+    res.json(await support.update(requireAdmin(req), parse(idParam, req.params).id, b));
+  });
+  r.post('/support/tickets/:id/draft', can('support.write'), async (req, res) => {
+    const admin = requireAdmin(req);
+    // Each draft is a paid model call.
+    const hit = await deps.rateLimiter.hit(`admin:support:draft:${admin.id}`, 60, 3600);
+    if (!hit.allowed) {
+      throw new AppError('RATE_LIMITED', 'Too many drafts. Try again later.', undefined, {
+        'Retry-After': String(hit.retryAfterSeconds),
+      });
+    }
+    res.json(await support.draft(parse(idParam, req.params).id));
   });
 
   // ─── Users ────────────────────────────────────────────────────────────────

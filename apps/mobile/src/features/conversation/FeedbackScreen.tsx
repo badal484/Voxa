@@ -73,6 +73,14 @@ export function FeedbackScreen({ route, navigation }: Props) {
         <>
           <Button label={en.feedback.again} onPress={again} />
           <Button kind="ghost" label={en.feedback.done} onPress={close} />
+          <Button
+            kind="ghost"
+            label={en.support.reportProblem}
+            onPress={() =>
+              navigation.navigate('ContactSupport', { category: 'report_reply', sessionId })
+            }
+            testID="feedback-report"
+          />
         </>
       }
     >

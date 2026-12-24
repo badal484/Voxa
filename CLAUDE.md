@@ -23,6 +23,7 @@ Read `docs/ARCHITECTURE.md` before structural changes and `docs/ROADMAP.md` for 
 - Mobile UI: colours, spacing, radii and fonts come from `src/theme` (design tokens), never literals in screens except brand colours in the splash. All copy in `src/i18n/en.ts`. Every pressable needs an accessibility role and label. Animations must respect Reduce Motion (`useReducedMotion`).
 - Reanimated shared values in event handlers: use `sv.set(...)`, not `sv.value =` (React Compiler lint).
 - Any change to a prompt, model or effort level: run the affected eval suite 3 times before and after (`pnpm --filter @voxa/api eval -- --suite <name> --repeat 3`; billed).
+- Help articles (`HELP_ARTICLES` in `packages/shared/src/support.ts`) are what the app and the support drafter tell learners: when a feature, label, price or limit changes, update the article in the same change.
 - Keep the refresh token only in Keychain (`services/auth/keychainTokenStore.ts`); access tokens stay in memory.
 
 ## Checks before committing

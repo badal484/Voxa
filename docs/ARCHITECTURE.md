@@ -380,6 +380,7 @@ Detailed in [`ADMIN_NOTIFICATIONS_OFFERS.md`](product/ADMIN_NOTIFICATIONS_OFFERS
 - Separate admin accounts with an emailed code **plus** mandatory TOTP (Google Workspace SSO and security keys are deferred). Opaque sessions: 30 minutes idle, 12 hours at most.
 - Role-based permissions checked server-side on every route; sensitive actions (listen to a recording, mass campaign, delete user) need a reason and/or a second approver.
 - Every admin action writes to `admin_audit_log`, made append-only by a database trigger. PII is masked unless revealed with a reason.
+- **Support** (`modules/support`, [ADR 0009](adr/0009-support.md)): learners write from the app's help centre; the team answers from the Support queue with optional AI drafts that a person edits and sends. Replies notify the learner outside quiet hours.
 
 ## 13. Security and privacy
 

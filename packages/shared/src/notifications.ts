@@ -77,4 +77,5 @@ export const DEEP_LINKS = {
   paywall: 'voxa://paywall',
   offer: 'voxa://offer',
   inbox: 'voxa://inbox',
+  support: 'voxa://support',
 } as const;

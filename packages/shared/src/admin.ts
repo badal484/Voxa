@@ -20,6 +20,8 @@ export const ADMIN_PERMISSIONS = [
   'campaigns.send',
   'campaigns.approve',
   'content.read',
+  'support.read',
+  'support.write',
   'audit.read',
   'admins.manage',
 ] as const;
@@ -42,6 +44,8 @@ export const ADMIN_ROLES = {
     'campaigns.send',
     'campaigns.approve',
     'content.read',
+    'support.read',
+    'support.write',
     'audit.read',
   ],
   marketing: [
@@ -53,7 +57,15 @@ export const ADMIN_ROLES = {
     'campaigns.write',
     'campaigns.send',
   ],
-  support: ['dashboard.read', 'users.read', 'users.write', 'offers.read', 'campaigns.read'],
+  support: [
+    'dashboard.read',
+    'users.read',
+    'users.write',
+    'offers.read',
+    'campaigns.read',
+    'support.read',
+    'support.write',
+  ],
   content_editor: ['dashboard.read', 'content.read'],
   analyst: ['dashboard.read', 'users.read', 'offers.read', 'campaigns.read', 'content.read'],
 } as const satisfies Record<string, readonly AdminPermission[]>;
