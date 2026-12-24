@@ -20,7 +20,7 @@ These are one-off tasks, and they block launch.
 - [ ] A review account for Apple and Google: set `REVIEW_ACCOUNT_EMAIL` and `REVIEW_ACCOUNT_CODE`, finish onboarding, grant Pro, and remove the settings after approval ([STORE_LISTING.md](STORE_LISTING.md#app-review-notes-apple))
 - [ ] External penetration test, plus the production settings in [SECURITY_REVIEW.md](../SECURITY_REVIEW.md#before-launch).
 - [ ] Load tests on staging ([LOAD_TESTING.md](../LOAD_TESTING.md)), including the voice step-up. Write the numbers down.
-- [ ] Crash reporting. None is in the app yet. Add one (and update the privacy labels), or watch the store consoles' crash pages daily during rollout.
+- [ ] Crash reports arrive: after adding the Firebase files, force a test crash in a release build and check it shows in Crashlytics (iOS also needs the dSYM upload script).
 - [ ] Each provider's retention settings checked (Anthropic, Deepgram, Cartesia, LiveKit).
 
 ### Android upload key
