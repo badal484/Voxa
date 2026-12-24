@@ -33,6 +33,12 @@ export default tseslint.config(
     rules: { 'no-console': 'off' },
   },
   {
+    // The website's local server, store-asset renderer and tests run in Node; the renderer
+    // also passes functions to the browser page.
+    files: ['apps/web/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ['apps/api/**/*.ts', 'packages/shared/**/*.ts'],
     languageOptions: { globals: globals.node },
   },

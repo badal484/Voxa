@@ -25,6 +25,7 @@ apps/
   agent/      Voice agent worker
   mobile/     React Native app (iOS + Android)
   admin/      Admin panel (React + Vite)
+  web/        Website (voxa.app): landing page, privacy, terms, account deletion; store images
 packages/
   shared/     API contracts (Zod), design tokens, CEFR helpers: used by api and mobile
   coach/      The coach's instructions, shared by the voice agent and text chat
@@ -123,7 +124,7 @@ Open http://localhost:5173, sign in with the emailed code (printed in the worker
 
 - AI evals (billed, opt-in): `pnpm --filter @voxa/api eval`. See [docs/EVALS.md](docs/EVALS.md).
 - Load test: `pnpm --filter @voxa/api loadtest`. See [docs/LOAD_TESTING.md](docs/LOAD_TESTING.md).
-- Release, store listing and privacy labels: [docs/launch/](docs/launch/). Security review: [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
+- Website and store images: [apps/web/README.md](apps/web/README.md). Release, store listing and privacy labels: [docs/launch/](docs/launch/). Security review: [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 
 ## Checks
 

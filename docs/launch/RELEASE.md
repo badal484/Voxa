@@ -16,7 +16,10 @@ These are one-off tasks, and they block launch.
   - [ ] the API's `.env` values from the hosting secret store
 - [ ] Android upload key: create one, enrol in Play App Signing, and set the four properties below.
 - [ ] iOS: in Xcode, set the signing team, turn on the Push Notifications capability, and register the App ID.
-- [ ] The terms and privacy pages are live, and their URLs are in `config` and the store listings.
+- [ ] The website is live at voxa.app, with clean URLs so `/terms`, `/privacy` and `/delete-account` work ([apps/web](../../apps/web/README.md)).
+- [ ] Privacy policy and terms: fill in every `[bracketed]` placeholder (company name, address, hosting provider, governing law, publication date), and have a lawyer review both for each launch country.
+- [ ] The App Store link on the website, once the app has an App Store ID (it says "Coming soon" until then).
+- [ ] Store screenshots checked against the real app on a phone ([STORE_LISTING.md](STORE_LISTING.md#screenshots)).
 - [ ] A review account for Apple and Google: set `REVIEW_ACCOUNT_EMAIL` and `REVIEW_ACCOUNT_CODE`, finish onboarding, grant Pro, and remove the settings after approval ([STORE_LISTING.md](STORE_LISTING.md#app-review-notes-apple))
 - [ ] External penetration test, plus the production settings in [SECURITY_REVIEW.md](../SECURITY_REVIEW.md#before-launch).
 - [ ] Load tests on staging ([LOAD_TESTING.md](../LOAD_TESTING.md)), including the voice step-up. Write the numbers down.

@@ -4,14 +4,14 @@ Every claim here matches what the app does today. Don't add numbers we can't pro
 
 ## App Store
 
-| Field            | Text                                                                                                                                                                                                                                                                                                                                                            | Length    |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Name             | Voxa: Speak English                                                                                                                                                                                                                                                                                                                                             | 19 / 30   |
-| Subtitle         | Real conversations, AI coach                                                                                                                                                                                                                                                                                                                                    | 28 / 30   |
-| Keywords         | english,speaking,practice,conversation,tutor,fluency,interview,grammar,vocabulary,talk,coach,learn                                                                                                                                                                                                                                                              | 98 / 100  |
-| Promotional text | Talk out loud with Maya, your AI English coach, about your job, travel or daily life. After each chat you get three fixes, explained in your own language.                                                                                                                                                                                                      | 154 / 170 |
-| Category         | Education (secondary: Reference)                                                                                                                                                                                                                                                                                                                                |           |
-| Age rating       | Answer the questionnaire honestly: open-ended AI conversation usually rates higher than 4+. There's no contact between users. Every age can use Voxa: teen mode applies to 13–17 and child mode to under-13s (see PRIVACY_LABELS.md). There's no parental consent step yet, so don't join the Kids (Apple) or Families (Google Play) programmes until there is. |           |
+| Field            | Text                                                                                                                                                                                                                                                                                                                                                                                                                           | Length    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| Name             | Voxa: Speak English                                                                                                                                                                                                                                                                                                                                                                                                            | 19 / 30   |
+| Subtitle         | Real conversations, AI coach                                                                                                                                                                                                                                                                                                                                                                                                   | 28 / 30   |
+| Keywords         | english,speaking,practice,conversation,tutor,fluency,interview,grammar,vocabulary,talk,coach,learn                                                                                                                                                                                                                                                                                                                             | 98 / 100  |
+| Promotional text | Talk out loud with your AI English coach about your job, travel or daily life. After each chat you get three fixes, explained in your own language.                                                                                                                                                                                                                                                                            | 147 / 170 |
+| Category         | Education (secondary: Reference)                                                                                                                                                                                                                                                                                                                                                                                               |           |
+| Age rating       | Answer the questionnaire honestly: open-ended AI conversation usually rates higher than 4+. There's no contact between users. Every age can use Voxa: teen mode applies to 13–17 and child mode to under-13s (see PRIVACY_LABELS.md). Under-13s need a parent's yes by email before their first conversation. Don't join the Kids (Apple) or Families (Google Play) programmes without legal advice: they add their own rules. |           |
 
 ## Google Play
 
@@ -28,16 +28,19 @@ The App Store allows 4,000 characters; this is about 1,900.
 
 > **Speak English with confidence, out loud, every day.**
 >
-> Voxa is an AI speaking coach. You don't tap answers or match words: you talk, Maya listens and answers like a real person, and the conversation goes where you take it.
+> Voxa is an AI speaking coach. You don't tap answers or match words: you talk, your coach listens and answers like a real person, and the conversation goes where you take it.
 >
 > **Practise the conversations that matter to you**
-> Job interviews, meetings with your team, coffee with a colleague, checking in at a hotel, ordering at a café, making weekend plans, disagreeing politely, negotiating an offer and more. Maya plays the other person and adapts to your level as you speak.
+> Job interviews, meetings with your team, coffee with a colleague, checking in at a hotel, ordering at a café, making weekend plans, disagreeing politely, negotiating an offer and more. Your coach plays the other person and adapts to your level as you speak.
 >
 > **Feedback that helps, not a list of everything you got wrong**
-> After each conversation you get the three fixes that will help you most, each with a short explanation, in your first language too (20 languages, including Hindi, Spanish, Portuguese and Arabic). Maya doesn't interrupt you while you talk: she uses the right form naturally in her reply, like a good teacher.
+> After each conversation you get the three fixes that will help you most, each with a short explanation, in your first language too (20 languages, including Hindi, Spanish, Portuguese and Arabic). Your coach doesn't interrupt you while you talk, but uses the right form naturally in the reply, like a good teacher.
 >
 > **Know your level and watch it move**
 > A short spoken placement test gives you your CEFR level (A1 to C2) and a Voxa score. A short spoken check-in every 14 days shows how far you've come.
+>
+> **Choose your coach**
+> Maya is warm and patient, Arjun upbeat and direct, Grace calm and thoughtful. Switch at any time.
 >
 > **Your own notebook**
 > Each fix becomes a review card. Voxa brings it back just before you'd forget it, so the right form sticks.
@@ -49,7 +52,7 @@ The App Store allows 4,000 characters; this is about 1,900.
 > In a quiet office or with a sore throat? Type to the same coach instead and still get your feedback.
 >
 > **You stay in control**
-> See what Maya remembers about you and erase any of it. Reminders come at your usual time, never at night, and you choose which ones you get. Delete your account in the app at any time.
+> See what your coach remembers about you and erase any of it. Reminders come at your usual time, never at night, and you choose which ones you get. Delete your account in the app at any time.
 >
 > **Plans**
 > Free: 5 minutes of conversation every day. Pro: 30 minutes a day. Premium: 60 minutes a day. Level tests and notebook reviews are always free.
@@ -58,27 +61,32 @@ The App Store allows 4,000 characters; this is about 1,900.
 >
 > Terms: https://voxa.app/terms · Privacy: https://voxa.app/privacy
 
-Before submitting, replace the two URLs with the real pages. Apple requires working links to the terms and privacy policy for subscriptions.
+The pages are in `apps/web` (see its README). Host them at voxa.app so these URLs work before you submit: Apple requires working links to the terms and privacy policy for subscriptions. Google Play's data safety form also asks for an account deletion URL: https://voxa.app/delete-account.
 
 ## Screenshots
 
-Use the store screenshot artboards in the design canvas:
+The images are ready in `apps/web/store-assets/`, rendered from `apps/web/store/screens.html` with `pnpm --filter @voxa/web store-assets`:
 
-| Store                    | Size                        |
-| ------------------------ | --------------------------- |
-| iPhone (6.9″)            | 1320 × 2868                 |
-| iPad, if supported (13″) | 2064 × 2752                 |
-| Google Play phone        | 1080 × 1920 or larger, 9:16 |
+| Store                       | Folder                     | Size        |
+| --------------------------- | -------------------------- | ----------- |
+| Google Play phone           | `google-play/phone/`       | 1080 × 1920 |
+| Google Play feature graphic | `google-play/`             | 1024 × 500  |
+| Google Play icon            | `google-play/icon-512.png` | 512 × 512   |
+| App Store iPhone 6.9″       | `app-store/iphone-6.9/`    | 1320 × 2868 |
+| App Store iPhone 6.5″       | `app-store/iphone-6.5/`    | 1242 × 2688 |
 
-The captions should match the description's sections:
+Six shots, in this order, matching the description:
 
-1. talk out loud
-2. three fixes
-3. your level
-4. the notebook
-5. today's plan
+1. talk out loud (a conversation in progress)
+2. three fixes, explained in Hindi, Portuguese and Spanish
+3. the situations you can practise
+4. your level and Voxa score
+5. today's plan and reviews due
+6. choose your coach
 
-Every screenshot must show the real app UI.
+The phone screens are drawn to match the app's screens, with example content. Before you submit, put each one next to the same screen on a real phone and fix anything that differs: the stores reject screenshots that don't show the app as it is. If the app supports iPad, add 13″ shots (2064 × 2752).
+
+Don't add claims the app can't back: no "40+ languages" (it's 20), free trial, team plans, recordings of your voice, or a promised level by a date.
 
 ## App review notes (Apple)
 

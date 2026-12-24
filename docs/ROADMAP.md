@@ -83,5 +83,8 @@ See [ADR 0007](adr/0007-hardening-and-launch.md).
 - ✅ Voice load test client: simulated learners play recorded speech and time the coach's replies ([LOAD_TESTING.md](LOAD_TESTING.md))
 - ✅ Crash reporting (Firebase Crashlytics): no personal data, a friendly error screen instead of a blank app
 - ⬜ Run the voice load test on staging and record the results
+- ✅ Website for voxa.app: landing page, privacy policy, terms and account deletion page, with claims checked against the app in tests ([apps/web](../apps/web/README.md))
+- ✅ Store images: six screenshots for Google Play and two iPhone sizes, the feature graphic and the icon, rendered from one HTML file
+- ⬜ Legal review of the privacy policy and terms, with the company details filled in
 - ⬜ Launch blockers that need a person: legal advice on children's data, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
 - ⬜ Soft launch in 1–2 countries, then staged rollout
