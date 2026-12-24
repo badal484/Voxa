@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Voxa</string>
+    <string name="channel_reminders">Practice reminders</string>
+    <string name="channel_progress">Progress and coach</string>
+    <string name="channel_offers">News and offers</string>
+    <string name="channel_account">Account and billing</string>
 </resources>

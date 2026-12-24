@@ -16,6 +16,9 @@ const STATUS: Record<ErrorCode, number> = {
   REFRESH_TOKEN_INVALID: 401,
   REFRESH_TOKEN_REUSED: 401,
   ACCOUNT_DISABLED: 403,
+  PLAN_LIMIT_REACHED: 402,
+  TOTP_REQUIRED: 401,
+  TOTP_INVALID: 400,
   INTERNAL: 500,
   SERVICE_UNAVAILABLE: 503,
 };
@@ -38,4 +41,10 @@ export class AppError extends Error {
 export function fromZodError(err: ZodError): AppError {
   const fields = err.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
   return new AppError('VALIDATION_FAILED', 'Some fields need fixing', { fields });
+}
+
+/** Postgres unique violation, whether or not the driver error is wrapped (Drizzle puts it in `cause`). */
+export function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === '23505' || e?.cause?.code === '23505';
 }

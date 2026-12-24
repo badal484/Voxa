@@ -38,6 +38,12 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser, __DEV__: 'readonly' } },
   },
   {
+    files: ['apps/admin/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: { ...reactHooks.configs.recommended.rules },
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ['**/*.js', '**/*.cjs'],
     languageOptions: { globals: { ...globals.node, ...globals.jest }, sourceType: 'commonjs' },
     rules: { '@typescript-eslint/no-require-imports': 'off' },

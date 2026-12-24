@@ -57,6 +57,25 @@ const envSchema = z
     // Scores each spoken placement answer while the learner waits: keep effort low for speed.
     ASSESSMENT_MODEL: z.string().min(1).default('claude-opus-5-6'),
     ASSESSMENT_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
+
+    // Billing (RevenueCat). The webhook's Authorization header must equal this value exactly.
+    REVENUECAT_WEBHOOK_AUTH: z.string().min(16).optional(),
+    /** Secret API key, to sync a purchase at once instead of waiting for the webhook. */
+    REVENUECAT_SECRET_KEY: z.string().min(10).optional(),
+    REVENUECAT_API_URL: z.url().default('https://api.revenuecat.com'),
+
+    // Push notifications. `log` writes them to the log (development); `fcm` sends through Firebase.
+    PUSH_PROVIDER: z.enum(['log', 'fcm']).default('log'),
+    /** Firebase service account JSON (one line) when PUSH_PROVIDER=fcm. */
+    FIREBASE_SERVICE_ACCOUNT: z.string().optional(),
+    /** Share of learners (0–100) who get no optional notifications, to measure their effect. */
+    NOTIFICATION_HOLDOUT_PERCENT: z.coerce.number().min(0).max(50).default(5),
+
+    // Admin panel.
+    /** Encrypts admins' authenticator secrets at rest (AES-256-GCM key material). */
+    ADMIN_ENCRYPTION_KEY: z.string().min(32, 'ADMIN_ENCRYPTION_KEY must be at least 32 characters'),
+    ADMIN_SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(240).default(30),
+    ADMIN_SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(24).default(12),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
@@ -75,7 +94,8 @@ const envSchema = z
       if (
         env.JWT_SECRET.startsWith('change-me') ||
         env.OTP_SECRET.startsWith('change-me') ||
-        env.INTERNAL_API_KEY.startsWith('change-me')
+        env.INTERNAL_API_KEY.startsWith('change-me') ||
+        env.ADMIN_ENCRYPTION_KEY.startsWith('change-me')
       )
         ctx.addIssue({
           code: 'custom',
@@ -83,6 +103,18 @@ const envSchema = z
           message: 'replace the example secrets',
         });
     }
+    if (env.NODE_ENV === 'production' && !env.REVENUECAT_WEBHOOK_AUTH)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['REVENUECAT_WEBHOOK_AUTH'],
+        message: 'required in production, or anyone could fake purchases',
+      });
+    if (env.PUSH_PROVIDER === 'fcm' && !env.FIREBASE_SERVICE_ACCOUNT)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['FIREBASE_SERVICE_ACCOUNT'],
+        message: 'required when PUSH_PROVIDER=fcm',
+      });
     if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY)
       ctx.addIssue({
         code: 'custom',

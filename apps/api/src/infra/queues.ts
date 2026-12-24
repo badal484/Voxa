@@ -5,7 +5,12 @@ export const QUEUE_NAMES = {
   email: 'email',
   feedback: 'feedback',
   maintenance: 'maintenance',
+  campaigns: 'campaigns',
 } as const;
+
+export interface CampaignJob {
+  campaignId: string;
+}
 
 export interface FeedbackJob {
   sessionId: string;
@@ -36,6 +41,7 @@ export function bullConnection(redisUrl: string): ConnectionOptions {
 export interface Queues {
   email: Queue<EmailJob>;
   feedback: Queue<FeedbackJob>;
+  campaigns: Queue<CampaignJob>;
   close: () => Promise<void>;
 }
 
@@ -59,11 +65,21 @@ export function createQueues(redisUrl: string): Queues {
       removeOnFail: 10_000, // kept for review (dead letters)
     },
   });
+  const campaigns = new Queue<CampaignJob>(QUEUE_NAMES.campaigns, {
+    connection,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 30_000 },
+      removeOnComplete: 500,
+      removeOnFail: 1_000,
+    },
+  });
   return {
     email,
     feedback,
+    campaigns,
     close: async () => {
-      await Promise.all([email.close(), feedback.close()]);
+      await Promise.all([email.close(), feedback.close(), campaigns.close()]);
     },
   };
 }

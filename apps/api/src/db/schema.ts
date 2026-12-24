@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -171,6 +172,8 @@ export const conversationSessions = pgTable(
     /** The learner's own rating after the session, 1–5 ("How confident did you feel?"). */
     confidenceRating: smallint('confidence_rating'),
     hintsUsed: smallint('hints_used').notNull().default(0),
+    /** The longest this session may run (plan allowance left at start, capped by config). */
+    maxMinutes: smallint('max_minutes'),
     ...timestamps,
   },
   (t) => [
@@ -371,6 +374,354 @@ export const coachMemories = pgTable(
     uniqueIndex('coach_memories_user_fingerprint_key').on(t.userId, t.fingerprint),
   ],
 );
+
+// ─── Billing ────────────────────────────────────────────────────────────────
+
+/** One store subscription, mirrored from RevenueCat (webhooks and the REST API). */
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    store: varchar('store', { length: 16 }).notNull(),
+    productId: varchar('product_id', { length: 200 }).notNull(),
+    /** RevenueCat entitlement it unlocks: `pro` or `premium`. */
+    plan: varchar('plan', { length: 16 }).notNull(),
+    /** trial | active | cancelled_active | billing_issue | paused | expired */
+    status: varchar('status', { length: 20 }).notNull(),
+    periodType: varchar('period_type', { length: 16 }),
+    originalTransactionId: varchar('original_transaction_id', { length: 200 }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    willRenew: boolean('will_renew').notNull().default(true),
+    environment: varchar('environment', { length: 16 }).notNull().default('PRODUCTION'),
+    /** Time of the newest store event applied; older events arriving late are ignored. */
+    lastEventAt: timestamp('last_event_at', { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('subscriptions_store_txn_key').on(t.store, t.originalTransactionId),
+    index('subscriptions_user_idx').on(t.userId),
+  ],
+);
+
+/** Every webhook delivery, for deduplication and support (who sent what, when). */
+export const webhookEvents = pgTable(
+  'webhook_events',
+  {
+    id: varchar('id', { length: 220 }).primaryKey(),
+    source: varchar('source', { length: 32 }).notNull(),
+    type: varchar('type', { length: 64 }).notNull(),
+    userId: uuid('user_id'),
+    payload: jsonb('payload').notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+    error: varchar('error', { length: 500 }),
+  },
+  (t) => [index('webhook_events_user_idx').on(t.userId, t.receivedAt)],
+);
+
+export const grantReason = pgEnum('grant_reason', [
+  'promo',
+  'support',
+  'scholarship',
+  'referral',
+  'offer',
+  'b2b',
+]);
+
+/** Free paid-plan access without a store purchase. */
+export const entitlementGrants = pgTable(
+  'entitlement_grants',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    plan: varchar('plan', { length: 16 }).notNull(),
+    reason: grantReason('reason').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    grantedByAdminId: uuid('granted_by_admin_id'),
+    sourceRef: varchar('source_ref', { length: 100 }),
+    note: varchar('note', { length: 300 }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('entitlement_grants_user_idx').on(t.userId, t.expiresAt)],
+);
+
+/** Codes redeemed in the app for free access (partners, influencers, scholarships, support). */
+export const promoCodes = pgTable(
+  'promo_codes',
+  {
+    id: uuid('id').primaryKey(),
+    code: varchar('code', { length: 40 }).notNull(),
+    plan: varchar('plan', { length: 16 }).notNull(),
+    days: smallint('days').notNull(),
+    maxRedemptions: integer('max_redemptions'),
+    redemptionCount: integer('redemption_count').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    partner: varchar('partner', { length: 100 }),
+    active: boolean('active').notNull().default(true),
+    createdByAdminId: uuid('created_by_admin_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('promo_codes_code_key').on(t.code)],
+);
+
+export const promoRedemptions = pgTable(
+  'promo_redemptions',
+  {
+    id: uuid('id').primaryKey(),
+    codeId: uuid('code_id')
+      .notNull()
+      .references(() => promoCodes.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('promo_redemptions_code_user_key').on(t.codeId, t.userId)],
+);
+
+// ─── Notifications ──────────────────────────────────────────────────────────
+
+/** Push tokens; one learner can have several devices. */
+export const deviceTokens = pgTable(
+  'device_tokens',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    platform: varchar('platform', { length: 16 }).notNull(),
+    token: varchar('token', { length: 4096 }).notNull(),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    appVersion: varchar('app_version', { length: 32 }),
+    locale: varchar('locale', { length: 35 }),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+    /** Set when the push provider says the token is dead (app uninstalled). */
+    invalidAt: timestamp('invalid_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('device_tokens_hash_key').on(t.tokenHash),
+    index('device_tokens_user_idx').on(t.userId),
+  ],
+);
+
+export interface StoredCategoryPreference {
+  push: boolean;
+  email: boolean;
+}
+
+export const notificationPreferences = pgTable('notification_preferences', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  categories: jsonb('categories').$type<Record<string, StoredCategoryPreference>>().notNull(),
+  quietStart: varchar('quiet_start', { length: 5 }).notNull().default('22:00'),
+  quietEnd: varchar('quiet_end', { length: 5 }).notNull().default('08:00'),
+  reminderTime: varchar('reminder_time', { length: 5 }),
+  marketingConsent: boolean('marketing_consent').notNull().default(false),
+  marketingConsentAt: timestamp('marketing_consent_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Every message considered for a learner, sent or not: the inbox, the delivery log and the
+ * frequency caps all read this table. `dedupeKey` stops the same message going out twice.
+ */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    category: varchar('category', { length: 16 }).notNull(),
+    templateKey: varchar('template_key', { length: 64 }).notNull(),
+    campaignId: uuid('campaign_id'),
+    dedupeKey: varchar('dedupe_key', { length: 160 }).notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    body: varchar('body', { length: 400 }).notNull(),
+    deepLink: varchar('deep_link', { length: 200 }),
+    /** sent | suppressed | failed | queued */
+    status: varchar('status', { length: 16 }).notNull(),
+    suppressedReason: varchar('suppressed_reason', { length: 32 }),
+    pushed: boolean('pushed').notNull().default(false),
+    inInbox: boolean('in_inbox').notNull().default(true),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    openedAt: timestamp('opened_at', { withTimezone: true }),
+    error: varchar('error', { length: 300 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('notifications_user_dedupe_key').on(t.userId, t.dedupeKey),
+    index('notifications_user_created_idx').on(t.userId, t.createdAt),
+    index('notifications_campaign_idx').on(t.campaignId),
+  ],
+);
+
+export interface StoredCampaignStats {
+  targeted: number;
+  sent: number;
+  suppressed: number;
+  failed: number;
+}
+
+/** A message sent by the team to a segment, with four-eyes approval for large audiences. */
+export const campaigns = pgTable(
+  'campaigns',
+  {
+    id: uuid('id').primaryKey(),
+    name: varchar('name', { length: 120 }).notNull(),
+    category: varchar('category', { length: 16 }).notNull(),
+    segment: jsonb('segment').$type<Record<string, unknown>>().notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    body: varchar('body', { length: 400 }).notNull(),
+    deepLink: varchar('deep_link', { length: 200 }),
+    /** draft | pending_approval | approved | sending | paused | done | cancelled */
+    status: varchar('status', { length: 20 }).notNull().default('draft'),
+    audienceSize: integer('audience_size'),
+    createdByAdminId: uuid('created_by_admin_id').notNull(),
+    approvedByAdminId: uuid('approved_by_admin_id'),
+    testSentAt: timestamp('test_sent_at', { withTimezone: true }),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    stats: jsonb('stats').$type<StoredCampaignStats>(),
+    ...timestamps,
+  },
+  (t) => [index('campaigns_status_idx').on(t.status, t.createdAt)],
+);
+
+// ─── Offers ─────────────────────────────────────────────────────────────────
+
+export const offers = pgTable(
+  'offers',
+  {
+    id: uuid('id').primaryKey(),
+    key: varchar('key', { length: 64 }).notNull(),
+    type: varchar('type', { length: 20 }).notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    label: varchar('label', { length: 120 }).notNull(),
+    storeMapping: jsonb('store_mapping').$type<Record<string, unknown>>().notNull(),
+    rules: jsonb('rules').$type<Record<string, unknown>>().notNull(),
+    /** For the four-eyes rule (more than 50% needs a second approver). */
+    discountPercent: smallint('discount_percent').notNull().default(0),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    userValidityHours: smallint('user_validity_hours'),
+    maxRedemptions: integer('max_redemptions'),
+    redemptionCount: integer('redemption_count').notNull().default(0),
+    priority: smallint('priority').notNull().default(0),
+    /** draft | pending_approval | active | paused | ended */
+    status: varchar('status', { length: 20 }).notNull().default('draft'),
+    createdByAdminId: uuid('created_by_admin_id').notNull(),
+    approvedByAdminId: uuid('approved_by_admin_id'),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('offers_key_key').on(t.key), index('offers_status_idx').on(t.status)],
+);
+
+export const userOffers = pgTable(
+  'user_offers',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    offerId: uuid('offer_id')
+      .notNull()
+      .references(() => offers.id, { onDelete: 'cascade' }),
+    /** available | shown | redeemed | expired | revoked */
+    status: varchar('status', { length: 16 }).notNull(),
+    availableAt: timestamp('available_at', { withTimezone: true }).notNull(),
+    shownAt: timestamp('shown_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    redeemedAt: timestamp('redeemed_at', { withTimezone: true }),
+    platform: varchar('platform', { length: 16 }),
+  },
+  (t) => [
+    index('user_offers_user_idx').on(t.userId, t.status),
+    index('user_offers_offer_idx').on(t.offerId),
+  ],
+);
+
+// ─── Admin ──────────────────────────────────────────────────────────────────
+
+export const adminUsers = pgTable(
+  'admin_users',
+  {
+    id: uuid('id').primaryKey(),
+    email: varchar('email', { length: 254 }).notNull(),
+    name: varchar('name', { length: 100 }).notNull(),
+    role: varchar('role', { length: 32 }).notNull(),
+    /** active | disabled */
+    status: varchar('status', { length: 16 }).notNull().default('active'),
+    /** Authenticator secret, encrypted with ADMIN_ENCRYPTION_KEY. */
+    totpSecret: varchar('totp_secret', { length: 200 }),
+    totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+    /** Last accepted TOTP time step, so a code cannot be replayed. */
+    totpLastStep: bigint('totp_last_step', { mode: 'number' }),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    createdByAdminId: uuid('created_by_admin_id'),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('admin_users_email_key').on(sql`lower(${t.email})`)],
+);
+
+export const adminSessions = pgTable(
+  'admin_sessions',
+  {
+    id: uuid('id').primaryKey(),
+    adminId: uuid('admin_id')
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    /** pending_totp until the authenticator code is checked. */
+    stage: varchar('stage', { length: 16 }).notNull(),
+    ip: varchar('ip', { length: 64 }),
+    userAgent: varchar('user_agent', { length: 300 }),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('admin_sessions_token_key').on(t.tokenHash),
+    index('admin_sessions_admin_idx').on(t.adminId),
+  ],
+);
+
+/** Append-only (a trigger rejects UPDATE and DELETE): who did what, when, before and after. */
+export const adminAuditLog = pgTable(
+  'admin_audit_log',
+  {
+    id: uuid('id').primaryKey(),
+    adminId: uuid('admin_id').references(() => adminUsers.id),
+    action: varchar('action', { length: 80 }).notNull(),
+    targetType: varchar('target_type', { length: 40 }),
+    targetId: varchar('target_id', { length: 80 }),
+    before: jsonb('before'),
+    after: jsonb('after'),
+    reason: varchar('reason', { length: 500 }),
+    ip: varchar('ip', { length: 64 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('admin_audit_log_created_idx').on(t.createdAt),
+    index('admin_audit_log_target_idx').on(t.targetType, t.targetId),
+    index('admin_audit_log_admin_idx').on(t.adminId, t.createdAt),
+  ],
+);
+
+export type SubscriptionRow = typeof subscriptions.$inferSelect;
+export type OfferRow = typeof offers.$inferSelect;
+export type CampaignRow = typeof campaigns.$inferSelect;
+export type AdminUserRow = typeof adminUsers.$inferSelect;
 
 export type AssessmentRow = typeof assessments.$inferSelect;
 export type NotebookCardRow = typeof notebookCards.$inferSelect;

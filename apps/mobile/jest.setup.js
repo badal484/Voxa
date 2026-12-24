@@ -52,3 +52,31 @@ jest.mock('react-native-reanimated', () => {
     Easing: easing,
   };
 });
+
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    logIn: jest.fn(async () => ({ created: false })),
+    logOut: jest.fn(async () => ({})),
+    getOfferings: jest.fn(async () => ({ all: {}, current: null })),
+    purchasePackage: jest.fn(async () => ({})),
+    purchaseDiscountedPackage: jest.fn(async () => ({})),
+    purchaseSubscriptionOption: jest.fn(async () => ({})),
+    getPromotionalOffer: jest.fn(async () => undefined),
+    restorePurchases: jest.fn(async () => ({})),
+  },
+}));
+
+// No Firebase config in tests: push reports itself unavailable.
+jest.mock('@react-native-firebase/app', () => ({ getApps: () => [] }));
+jest.mock('@react-native-firebase/messaging', () => ({
+  AuthorizationStatus: { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 1, PROVISIONAL: 2 },
+  getMessaging: jest.fn(() => ({})),
+  getToken: jest.fn(async () => 'test-token'),
+  hasPermission: jest.fn(async () => -1),
+  requestPermission: jest.fn(async () => 1),
+  onTokenRefresh: jest.fn(() => () => {}),
+  onNotificationOpenedApp: jest.fn(() => () => {}),
+  getInitialNotification: jest.fn(async () => null),
+}));

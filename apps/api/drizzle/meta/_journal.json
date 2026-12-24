@@ -22,6 +22,20 @@
       "when": 1798043212410,
       "tag": "0002_learning_engine",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798071364820,
+      "tag": "0003_phase3_business",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798071365463,
+      "tag": "0004_audit_log_append_only",
+      "breakpoints": true
     }
   ]
 }

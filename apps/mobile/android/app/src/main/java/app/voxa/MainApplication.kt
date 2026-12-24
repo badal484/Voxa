@@ -1,6 +1,9 @@
 package app.voxa
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -27,6 +30,21 @@ class MainApplication : Application(), ReactApplication {
     // Must run before React Native starts.
     LiveKitReactNative.setup(this, AudioType.CommunicationAudioType())
     super.onCreate()
+    createNotificationChannels()
     loadReactNative(this)
+  }
+
+  /** The channels the API sends to (see CHANNEL in notifications.service.ts); learners can mute each one. */
+  private fun createNotificationChannels() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val manager = getSystemService(NotificationManager::class.java) ?: return
+    listOf(
+      Triple("reminders", R.string.channel_reminders, NotificationManager.IMPORTANCE_DEFAULT),
+      Triple("progress", R.string.channel_progress, NotificationManager.IMPORTANCE_DEFAULT),
+      Triple("offers", R.string.channel_offers, NotificationManager.IMPORTANCE_LOW),
+      Triple("account", R.string.channel_account, NotificationManager.IMPORTANCE_HIGH),
+    ).forEach { (id, name, importance) ->
+      manager.createNotificationChannel(NotificationChannel(id, getString(name), importance))
+    }
   }
 }

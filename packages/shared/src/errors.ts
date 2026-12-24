@@ -16,6 +16,11 @@ export const ERROR_CODES = [
   'REFRESH_TOKEN_INVALID',
   'REFRESH_TOKEN_REUSED',
   'ACCOUNT_DISABLED',
+  /** The plan's daily allowance is used up; the app shows the paywall. */
+  'PLAN_LIMIT_REACHED',
+  /** Admin sign-in needs the authenticator code. */
+  'TOTP_REQUIRED',
+  'TOTP_INVALID',
   'INTERNAL',
   'SERVICE_UNAVAILABLE',
 ] as const;

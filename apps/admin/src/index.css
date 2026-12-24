@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+/* Voxa brand, as in packages/shared design tokens. */
+@theme {
+  --color-brand: #5146e5;
+  --color-brand-dark: #3f35c9;
+  --color-brand-soft: #eeedfd;
+  --color-ink: #12142b;
+  --color-ink-soft: #4a4e69;
+  --color-line: #e6e7ef;
+  --color-canvas: #f7f7fb;
+  --color-good: #12a150;
+  --color-warn: #c77700;
+  --color-bad: #d93a3a;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-canvas text-ink antialiased;
+}
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-brand;
+}

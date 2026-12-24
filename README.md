@@ -22,7 +22,9 @@ An AI English speaking coach. Learners talk out loud with a patient coach who kn
 ```
 apps/
   api/        Express API and background worker
+  agent/      Voice agent worker
   mobile/     React Native app (iOS + Android)
+  admin/      Admin panel (React + Vite)
 packages/
   shared/     API contracts (Zod), design tokens, CEFR helpers: used by api and mobile
 docs/         Architecture, decisions, roadmap, product specs
@@ -90,10 +92,32 @@ pnpm --filter @voxa/mobile android
 
 On iOS, install pods once with `cd apps/mobile/ios && bundle install && bundle exec pod install`, then run `pnpm --filter @voxa/mobile ios`.
 
+### Plans and push on devices
+
+Builds without these still run: the paywall says purchases are not set up, and push stays off.
+
+- **RevenueCat:** create the products and offerings in App Store Connect, Play Console and RevenueCat (entitlements `pro` and `premium`). Put the public SDK keys in `revenueCat` in `apps/mobile/src/config`. In `apps/api/.env`, set `REVENUECAT_SECRET_KEY` (secret key, for the re-check after purchases) and `REVENUECAT_WEBHOOK_AUTH` (the same value you set as the webhook's Authorization header). Point the webhook at `POST /webhooks/revenuecat`.
+- **Firebase Cloud Messaging:** add `apps/mobile/android/app/google-services.json` and `apps/mobile/ios/Voxa/GoogleService-Info.plist` (both gitignored). Enable the Push Notifications capability in Xcode and upload the APNs key to Firebase. In `apps/api/.env`, set `PUSH_PROVIDER=fcm` and `FIREBASE_SERVICE_ACCOUNT` (the service account JSON). With `PUSH_PROVIDER=log`, pushes are only logged.
+- Run `pnpm dev:worker`: it sends journeys and campaigns.
+
+### Admin panel
+
+Set `ADMIN_ENCRYPTION_KEY` in `apps/api/.env` (at least 32 random characters), then create the first admin:
+
+```bash
+pnpm --filter @voxa/api admin:create -- --email you@example.com --name "Your Name" --role super_admin
+```
+
+```bash
+pnpm --filter @voxa/admin dev
+```
+
+Open http://localhost:5173, sign in with the emailed code (printed in the worker log in development), and scan the QR code with an authenticator app. Admins need it at every sign-in.
+
 ## Checks
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test
+pnpm exec prettier --check . && pnpm lint && pnpm typecheck && pnpm test
 ```
 
 API tests need Postgres and Redis running (`pnpm db:up`). They use the `voxa_test` database and Redis database 15; create the database once with `docker compose exec postgres createdb -U voxa voxa_test`.
@@ -109,4 +133,12 @@ API tests need Postgres and Redis running (`pnpm db:up`). They use the `voxa_tes
 | GET    | `/v1/me`                        | Current user and learner profile         |
 | PATCH  | `/v1/me/profile`                | Update profile, complete onboarding      |
 | DELETE | `/v1/me`                        | Schedule account deletion (30-day grace) |
+| GET    | `/v1/billing`                   | Plan, status and today's minutes         |
+| POST   | `/v1/billing/refresh`           | Re-check the store after a purchase      |
+| POST   | `/v1/billing/redeem`            | Redeem a promo code                      |
+| GET    | `/v1/offers/active`             | The learner's current offer, if any      |
+| GET    | `/v1/notifications/inbox`       | Last 30 days of messages                 |
+| PUT    | `/v1/notifications/preferences` | Categories, reminder time, consent       |
+| POST   | `/webhooks/revenuecat`          | RevenueCat events                        |
+| ANY    | `/admin/v1/*`                   | Admin panel API (code + TOTP sessions)   |
 | GET    | `/health/live`, `/health/ready` | Liveness and readiness                   |

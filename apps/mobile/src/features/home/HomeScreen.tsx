@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { findScenario, type TodayPlan } from '@voxa/shared';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { CoachOrb } from '../../components/CoachOrb';
@@ -28,6 +29,39 @@ export function heroFor(plan: TodayPlan): { title: string; sub: string; cta: str
   }
 }
 
+function Bell({ unread }: { unread: number }) {
+  const { colors } = useTheme();
+  const navigation = useNavigation();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={unread > 0 ? `${en.inbox.open}, ${unread} unread` : en.inbox.open}
+      hitSlop={8}
+      onPress={() => navigation.navigate('Inbox')}
+      style={[styles.bell, { backgroundColor: colors.surface, borderColor: colors.line }]}
+    >
+      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4a2 2 0 0 0 4 0"
+          stroke={colors.text}
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+      {unread > 0 ? <View style={[styles.unread, { backgroundColor: colors.learner }]} /> : null}
+    </Pressable>
+  );
+}
+
+/** Free learners see how much practice is left today; paid ones see nothing extra. */
+export function allowanceLine(
+  e: { plan: string; usage: { remainingMinutes: number } } | undefined,
+) {
+  if (!e || e.plan !== 'free') return null;
+  return en.plan.minutesLeft(Math.floor(e.usage.remainingMinutes));
+}
+
 export function HomeScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation();
@@ -50,6 +84,11 @@ export function HomeScreen() {
     else navigation.navigate('PlacementIntro', { kind: a.kind });
   };
   const hero = plan ? heroFor(plan) : null;
+  const inbox = useQuery({ queryKey: ['inbox'], queryFn: api.inbox, staleTime: 60_000 });
+  const billing = useQuery({ queryKey: ['billing'], queryFn: api.billing });
+  const offer = useQuery({ queryKey: ['offer'], queryFn: api.activeOffer, staleTime: 5 * 60_000 })
+    .data?.offer;
+  const allowance = allowanceLine(billing.data);
 
   return (
     <Screen edges={['top']}>
@@ -72,6 +111,7 @@ export function HomeScreen() {
             </Text>
           </View>
         ) : null}
+        <Bell unread={inbox.data?.unread ?? 0} />
       </View>
 
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
@@ -111,9 +151,42 @@ export function HomeScreen() {
               style={{ marginTop: spacing.xs }}
               testID="today-start"
             />
+            {allowance ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${allowance}. ${en.plan.upgrade}`}
+                onPress={() => navigation.navigate('Paywall', { reason: 'upgrade' })}
+              >
+                <Text variant="caption" tone="onPrimary" center style={styles.soft}>
+                  {allowance} · {en.plan.upgrade}
+                </Text>
+              </Pressable>
+            ) : null}
           </>
         ) : null}
       </View>
+
+      {offer ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${en.offer.banner}: ${offer.title}, ${offer.label}`}
+          onPress={() => navigation.navigate('Paywall', { reason: 'offer' })}
+          style={[styles.offer, { backgroundColor: colors.learner }]}
+          testID="home-offer"
+        >
+          <View style={{ flex: 1 }}>
+            <Text variant="label" style={{ color: colors.onLearner }}>
+              {en.offer.banner}
+            </Text>
+            <Text variant="bodyStrong" style={{ color: colors.onLearner }}>
+              {offer.label}
+            </Text>
+          </View>
+          <Text variant="bodyStrong" style={{ color: colors.onLearner }}>
+            {en.offer.see} ›
+          </Text>
+        </Pressable>
+      ) : null}
 
       {plan ? (
         <Card>
@@ -204,4 +277,20 @@ const styles = StyleSheet.create({
   badge: { borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.sm },
   stat: { flex: 1, gap: 4 },
+  bell: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unread: { position: 'absolute', top: 8, right: 9, width: 9, height: 9, borderRadius: radii.pill },
+  offer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+  },
 });

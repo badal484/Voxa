@@ -1,3 +1,4 @@
+import FirebaseCore
 import UIKit
 import livekit_react_native
 
@@ -9,6 +10,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   ) -> Bool {
     // Voice conversations: set up LiveKit's WebRTC audio before React Native starts.
     LivekitReactNative.setup()
+    // Push: only when GoogleService-Info.plist from the Firebase console is in the app.
+    if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
+      FirebaseApp.configure()
+    }
     return true
   }
 }

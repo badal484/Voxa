@@ -78,7 +78,8 @@ describe('POST /v1/conversations', () => {
   it('returns a room token that dispatches the coach with the session id', async () => {
     const auth = await onboardedUser();
     const res = await start(auth).expect(201);
-    expect(res.body).toMatchObject({ livekitUrl: 'wss://livekit.test', maxMinutes: 15 });
+    // Free plan: the call lasts at most the 5 minutes a day it includes.
+    expect(res.body).toMatchObject({ livekitUrl: 'wss://livekit.test', maxMinutes: 5 });
 
     const claims = decodeJwt(res.body.token) as {
       video: unknown;

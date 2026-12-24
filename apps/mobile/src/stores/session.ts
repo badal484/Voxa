@@ -2,6 +2,8 @@ import type { AuthResponse, Me } from '@voxa/shared';
 import { create } from 'zustand';
 import { api, apiClient, onSessionEnded } from '../services/api';
 import { keychainTokenStore } from '../services/auth/keychainTokenStore';
+import { signOutPurchases } from '../services/purchases';
+import { unregisterPush } from '../services/push';
 import { ApiClientError } from '../services/api/errors';
 import { onboardingPayload, useOnboarding } from './onboarding';
 
@@ -69,6 +71,9 @@ export const useSession = create<SessionState>()((set) => ({
   },
 
   async signOut() {
+    // While still signed in: stop pushes to this device and detach store purchases.
+    await unregisterPush();
+    await signOutPurchases();
     const refreshToken = await keychainTokenStore.getRefreshToken();
     if (refreshToken) await api.logout(refreshToken).catch(() => undefined); // best effort
     await apiClient.clearSession();

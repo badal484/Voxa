@@ -42,11 +42,16 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started
 - ✅ In-call hints and test progress/read-aloud card in the call screen
 - ⬜ Tested with real speech keys on devices (placement timing and endpointing need tuning with real audio)
 
-## Phase 3: Business and operations
+## Phase 3: Business and operations ✅
 
-- ⬜ RevenueCat purchases, entitlements, paywall
-- ⬜ Push notifications with gatekeeper, journeys
-- ⬜ Admin panel: users, content, campaigns, offers, audit log
+See [ADR 0006](adr/0006-business-operations.md).
+
+- ✅ Plans (Free 5, Pro 30, Premium 60 minutes a day), RevenueCat webhooks and re-check, promo codes and gifted access, paywall with real prices, trial timeline and restore
+- ✅ Push notifications (FCM) through one gatekeeper: consent, teen mode, quiet hours, daily and marketing caps, fatigue, holdout; 30-day inbox; notification settings; hourly journeys (first session, daily reminder, reviews due, streak, lapsed, check-in, trial ending, billing problem)
+- ✅ Offers: eligibility rules, one honest countdown per learner, store offer mapping, free-access offers, win-back after a subscription ends
+- ✅ Admin panel (`apps/admin`): email code + TOTP, roles, masked PII with reveal-with-reason, users, gifts and blocks, offers and promo codes, segmented campaigns with test send, approval and emergency stop, read-only content, append-only audit log
+- ⬜ Tested on devices with real RevenueCat, App Store, Play and Firebase setup
+- ⬜ Deferred: content editing, localised notifications, AI quality tooling, experiments and feature flags, B2B seats, referrals, Stripe web checkout, Google Workspace SSO for admins, in-app messages, A/B campaign variants, scheduled and local-time campaigns, impersonation
 
 ## Phase 4: Hardening and launch
 

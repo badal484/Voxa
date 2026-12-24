@@ -16,6 +16,13 @@ import type {
   RequestOtpResponse,
   UpdateProfileBody,
   DeviceInfo,
+  ActiveOfferResponse,
+  Entitlement,
+  Inbox,
+  NotificationPreferences,
+  RedeemCodeResponse,
+  RegisterDeviceBody,
+  UpdatePreferencesBody,
 } from '@voxa/shared';
 import { Platform } from 'react-native';
 import { config } from '../../config';
@@ -88,6 +95,44 @@ export const api = {
   memories: () => apiClient.request<{ items: Memory[] }>('/v1/memories'),
   forgetMemory: (id: string) => apiClient.request<void>(`/v1/memories/${id}`, { method: 'DELETE' }),
   forgetAllMemories: () => apiClient.request<void>('/v1/memories', { method: 'DELETE' }),
+  // Plans and purchases
+  billing: () => apiClient.request<Entitlement>('/v1/billing'),
+  /** After a purchase or restore: asks the server to check the store now. */
+  refreshBilling: () =>
+    apiClient.request<Entitlement>('/v1/billing/refresh', { method: 'POST', body: {} }),
+  redeemCode: (code: string) =>
+    apiClient.request<RedeemCodeResponse>('/v1/billing/redeem', { method: 'POST', body: { code } }),
+  activeOffer: () =>
+    apiClient.request<ActiveOfferResponse>(`/v1/offers/active?platform=${device.platform}`),
+  offerShown: (id: string) =>
+    apiClient.request<void>(`/v1/offers/${id}/shown`, { method: 'POST', body: {} }),
+  claimOffer: (id: string) =>
+    apiClient.request<{ plan: string; days: number; expiresAt: string }>(`/v1/offers/${id}/claim`, {
+      method: 'POST',
+      body: {},
+    }),
+  // Notifications
+  registerDevice: (body: Omit<RegisterDeviceBody, 'platform' | 'appVersion'>) =>
+    apiClient.request<{ deviceId: string }>('/v1/notifications/devices', {
+      method: 'POST',
+      body: { ...body, platform: device.platform, appVersion: device.appVersion },
+    }),
+  unregisterDevice: (id: string) =>
+    apiClient.request<void>(`/v1/notifications/devices/${id}`, { method: 'DELETE' }),
+  inbox: () => apiClient.request<Inbox>('/v1/notifications/inbox'),
+  markRead: (id: string) =>
+    apiClient.request<void>(`/v1/notifications/${id}/read`, { method: 'POST', body: {} }),
+  markOpened: (id: string) =>
+    apiClient.request<void>(`/v1/notifications/${id}/opened`, { method: 'POST', body: {} }),
+  markAllRead: () =>
+    apiClient.request<void>('/v1/notifications/read-all', { method: 'POST', body: {} }),
+  notificationPreferences: () =>
+    apiClient.request<NotificationPreferences>('/v1/notifications/preferences'),
+  updateNotificationPreferences: (body: UpdatePreferencesBody) =>
+    apiClient.request<NotificationPreferences>('/v1/notifications/preferences', {
+      method: 'PUT',
+      body,
+    }),
   deleteAccount: () =>
     apiClient.request<{ deletionScheduled: true; graceDays: number }>('/v1/me', {
       method: 'DELETE',

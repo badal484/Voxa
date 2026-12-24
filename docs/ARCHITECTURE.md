@@ -114,7 +114,7 @@ voxa/
 │   ├── api/            Express API and job workers
 │   ├── agent/          Voice agent worker (LiveKit Agents + Claude)
 │   ├── mobile/         React Native CLI app (iOS + Android)
-│   └── admin/          Admin panel (React + Vite) — Phase 3
+│   └── admin/          Admin panel (React + Vite)
 ├── packages/
 │   ├── shared/         Zod schemas, API types, design tokens, CEFR helpers
 │   └── learning-engine/ pure TS: skill graph, IRT placement, mastery, FSRS, planner
@@ -210,20 +210,20 @@ route  →  validate (zod)  →  controller  →  service  →  repository (driz
 
 ### 5.3 Module map
 
-| Module          | Owns                                                | Phase |
-| --------------- | --------------------------------------------------- | ----- |
-| `health`        | liveness and readiness (DB + Redis checks)          | 0     |
-| `auth`          | email OTP, Apple/Google sign-in, tokens, sessions   | 0     |
-| `users`         | account, profile, onboarding answers, settings      | 0     |
-| `learning`      | mastery, notebook (FSRS), planner, progress, memory | 2     |
-| `assessments`   | placement test and check-ins (adaptive, scored)     | 2     |
-| `conversation`  | room tokens, session records, transcripts           | 1     |
-| `feedback`      | corrections, notebook, spaced repetition            | 1–2   |
-| `progress`      | scores, check-ins, streaks, certificates            | 2     |
-| `billing`       | RevenueCat webhooks, entitlements                   | 3     |
-| `notifications` | devices, preferences, gatekeeper, campaigns         | 3     |
-| `offers`        | offer catalogue, eligibility, promo codes           | 3     |
-| `admin`         | admin auth, roles, audit log                        | 3     |
+| Module          | Owns                                                                           | Phase |
+| --------------- | ------------------------------------------------------------------------------ | ----- |
+| `health`        | liveness and readiness (DB + Redis checks)                                     | 0     |
+| `auth`          | email OTP, Apple/Google sign-in, tokens, sessions                              | 0     |
+| `users`         | account, profile, onboarding answers, settings                                 | 0     |
+| `learning`      | mastery, notebook (FSRS), planner, progress, memory                            | 2     |
+| `assessments`   | placement test and check-ins (adaptive, scored)                                | 2     |
+| `conversation`  | room tokens, session records, transcripts                                      | 1     |
+| `feedback`      | corrections, notebook, spaced repetition                                       | 1–2   |
+| `progress`      | scores, check-ins, streaks, certificates                                       | 2     |
+| `billing`       | RevenueCat webhooks, entitlements, daily allowance, promo codes                | 3     |
+| `notifications` | devices, preferences, gatekeeper, inbox, journeys                              | 3     |
+| `offers`        | eligibility, per-learner offers, claim, win-back                               | 3     |
+| `admin`         | admin auth (code + TOTP), roles, audit log, users, offers, campaigns, segments | 3     |
 
 ### 5.4 API conventions
 
@@ -342,14 +342,15 @@ erDiagram
 
 BullMQ queues on Redis, processed by the `worker` process.
 
-| Queue           | Jobs                                             | Retry policy                    |
-| --------------- | ------------------------------------------------ | ------------------------------- |
-| `email`         | OTP, receipts, weekly letter                     | 5 tries, exponential backoff    |
-| `feedback`      | analyse session transcript → corrections         | 3 tries; dead-letter for review |
-| `learning`      | update mastery, re-plan, schedule reviews        | 5 tries                         |
-| `notifications` | journey steps, campaign batches                  | 3 tries; respects quiet hours   |
-| `privacy`       | data export, account deletion after grace period | 10 tries, alert on failure      |
-| `maintenance`   | expire OTPs, prune tokens, recording lifecycle   | cron-style repeatable jobs      |
+| Queue         | Jobs                                             | Retry policy                                                  |
+| ------------- | ------------------------------------------------ | ------------------------------------------------------------- |
+| `email`       | OTP, receipts, weekly letter                     | 5 tries, exponential backoff                                  |
+| `feedback`    | analyse session transcript → corrections         | 3 tries; dead-letter for review                               |
+| `learning`    | update mastery, re-plan, schedule reviews        | 5 tries                                                       |
+| `campaigns`   | admin campaign sends, 200 per batch              | 3 tries; re-checks status per batch                           |
+| `journeys`    | hourly journey run (cron, minute 3)              | repeatable; at most one optional message per learner per hour |
+| `privacy`     | data export, account deletion after grace period | 10 tries, alert on failure                                    |
+| `maintenance` | expire OTPs, prune tokens, recording lifecycle   | cron-style repeatable jobs                                    |
 
 Jobs are idempotent (safe to run twice) and carry the request id that caused them, so logs connect end to end.
 
@@ -358,24 +359,24 @@ Jobs are idempotent (safe to run twice) and carry the request id that caused the
 Detailed in [`ADMIN_NOTIFICATIONS_OFFERS.md`](product/ADMIN_NOTIFICATIONS_OFFERS.md). Architecturally:
 
 - Every notification, automatic or manual, passes one **gatekeeper** service: consent, quiet hours in the user's timezone, daily caps, teen-mode rules, and de-duplication. Nothing calls FCM directly.
-- **Journeys** are state machines stored in Postgres and advanced by delayed BullMQ jobs.
+- **Journeys** are a pure function (`journeyMessages`) over a per-learner snapshot, run hourly by the worker (see [ADR 0006](adr/0006-business-operations.md)).
 - **Campaigns** over 1,000 people need a second admin's approval and can be stopped mid-send (batches check a kill switch).
 - **Offers** are rules evaluated by an eligibility service, then mapped to store features (Apple promotional/win-back offers, Google Play developer-determined offers, Stripe coupons).
 
 ## 11. Payments and entitlements
 
-- RevenueCat handles receipts for App Store, Google Play and Stripe; its webhooks update `entitlements` in our database.
-- The API, not the app, decides access: every Pro-only endpoint checks `entitlements` (cached in Redis for 60 s).
-- Webhooks are verified, stored raw in `purchase_events` (append-only), and processed idempotently by event id.
+- RevenueCat handles receipts for App Store and Google Play (Stripe web checkout is deferred); its webhooks and a REST re-check after each purchase update `subscriptions`. Promo codes and admin gifts are `access_grants`.
+- The API, not the app, decides access: `BillingService.entitlement` merges both, and conversations check the daily allowance (`PLAN_LIMIT_REACHED`).
+- Webhooks are verified, stored in `webhook_events`, and processed idempotently by event id; older events never overwrite newer state.
 - Grace periods and billing retry follow store rules, so a failed payment never cuts access instantly.
 
 ## 12. Admin panel
 
-`apps/admin`, a React + Vite single-page app talking to `/v1/admin/*` routes.
+`apps/admin`, a React + Vite single-page app talking to `/admin/v1/*` routes.
 
-- Separate admin accounts with Google Workspace sign-in **plus** a second factor (TOTP or security key).
+- Separate admin accounts with an emailed code **plus** mandatory TOTP (Google Workspace SSO and security keys are deferred). Opaque sessions: 30 minutes idle, 12 hours at most.
 - Role-based permissions checked server-side on every route; sensitive actions (listen to a recording, mass campaign, delete user) need a reason and/or a second approver.
-- Every admin action writes to the append-only `audit_log`.
+- Every admin action writes to `admin_audit_log`, made append-only by a database trigger. PII is masked unless revealed with a reason.
 
 ## 13. Security and privacy
 

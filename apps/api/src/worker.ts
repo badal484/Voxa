@@ -9,6 +9,7 @@ import {
   bullConnection,
   FEEDBACK_ATTEMPTS,
   QUEUE_NAMES,
+  type CampaignJob,
   type EmailJob,
   type FeedbackJob,
 } from './infra/queues.js';
@@ -19,6 +20,10 @@ import { FeedbackService } from './modules/feedback/feedback.service.js';
 import { AssessmentsService } from './modules/assessments/assessments.service.js';
 import { fallbackScore } from './modules/assessments/scorer.js';
 import { LearningService } from './modules/learning/learning.service.js';
+import { CampaignsService } from './modules/admin/campaigns.service.js';
+import { JourneyRunner } from './modules/notifications/journeys.js';
+import { NotificationsService } from './modules/notifications/notifications.service.js';
+import { createPushSender } from './modules/notifications/push.js';
 
 const env = loadEnv();
 const logger = createLogger(env).child({ process: 'worker' });
@@ -85,9 +90,52 @@ await maintenanceQueue.upsertJobScheduler(
   { pattern: '17 * * * *' },
   { name: 'cleanup' },
 );
+// Automatic messages (reminders, streaks, reviews, trial warnings): every hour, so each learner
+// gets theirs at the right local time.
+await maintenanceQueue.upsertJobScheduler(
+  'journeys',
+  { pattern: '3 * * * *' },
+  { name: 'journeys' },
+);
+const notifications = new NotificationsService(
+  { db: database.db, now: () => new Date(), env, logger },
+  createPushSender(env, logger),
+);
+const journeys = new JourneyRunner(
+  { db: database.db, now: () => new Date(), logger },
+  notifications,
+);
+
+// Admin campaigns, sent in batches; pause, cancel and the emergency stop apply between batches.
+const campaigns = new CampaignsService(
+  {
+    db: database.db,
+    now: () => new Date(),
+    logger,
+    enqueueCampaign: async () => {
+      throw new Error('the worker does not enqueue campaigns');
+    },
+  },
+  // Sending is not an admin action: who pressed Send is already in the audit log.
+  { audit: async () => undefined },
+  notifications,
+);
+const campaignWorker = new Worker<CampaignJob>(
+  QUEUE_NAMES.campaigns,
+  async (job) => {
+    const result = await campaigns.run(job.data.campaignId);
+    logger.info({ campaignId: job.data.campaignId, ...result }, 'campaign run finished');
+  },
+  { connection, concurrency: 1 },
+);
+
 const maintenanceWorker = new Worker(
   QUEUE_NAMES.maintenance,
-  async () => {
+  async (job) => {
+    if (job.name === 'journeys') {
+      logger.info(await journeys.run(), 'journeys done');
+      return;
+    }
     const dayAgo = new Date(Date.now() - 86_400_000);
     const weekAgo = new Date(Date.now() - 7 * 86_400_000);
     const otps = await database.db
@@ -145,7 +193,7 @@ const maintenanceWorker = new Worker(
   { connection },
 );
 
-for (const w of [emailWorker, feedbackWorker, maintenanceWorker]) {
+for (const w of [emailWorker, feedbackWorker, maintenanceWorker, campaignWorker]) {
   w.on('failed', (job, err) => logger.error({ jobId: job?.id, queue: w.name, err }, 'job failed'));
 }
 logger.info('worker started');
@@ -155,6 +203,7 @@ async function shutdown() {
     emailWorker.close(),
     feedbackWorker.close(),
     maintenanceWorker.close(),
+    campaignWorker.close(),
     maintenanceQueue.close(),
   ]);
   await database.close();

@@ -5,6 +5,7 @@ import type { Redis } from './infra/redis.js';
 import type { RateLimiter } from './infra/rate-limit.js';
 import type { EmailMessage } from './infra/mailer.js';
 import type { AnswerScorer } from './modules/assessments/scorer.js';
+import type { PushSender } from './modules/notifications/push.js';
 
 /** Everything a request handler may need. Built once in server.ts, replaced with fakes in tests. */
 export interface Deps {
@@ -17,7 +18,11 @@ export interface Deps {
   sendEmail: (message: EmailMessage, requestId?: string) => Promise<void>;
   /** Queues post-session analysis. Must be idempotent per session (the job id is the session id). */
   enqueueFeedback: (sessionId: string, requestId?: string) => Promise<void>;
+  /** Queues a campaign for the worker to send in batches (job id = campaign id). */
+  enqueueCampaign: (campaignId: string) => Promise<void>;
   /** Scores one spoken placement answer (Claude in production, a fake in tests). */
   answerScorer: AnswerScorer;
+  /** Push notifications (FCM in production, the log in development, a fake in tests). */
+  push: PushSender;
   now: () => Date;
 }

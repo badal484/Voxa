@@ -28,6 +28,12 @@ export type RootStackParams = {
   PlacementIntro: { kind: AssessmentKind };
   AssessmentResult: { assessmentId: string };
   Memories: undefined;
+  /** Plans. `limit`: today's free minutes are used up; `offer`: opened from an offer. */
+  Paywall: { reason?: 'limit' | 'offer' | 'upgrade' };
+  RedeemCode: undefined;
+  Inbox: undefined;
+  NotificationSettings: undefined;
+  PushPrompt: undefined;
 };
 
 declare global {

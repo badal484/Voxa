@@ -12,4 +12,14 @@ const DEV_API_URL = Platform.select({
 export const config = {
   apiUrl: __DEV__ ? DEV_API_URL : 'https://api.voxa.app',
   requestTimeoutMs: 15_000,
+  /**
+   * RevenueCat public SDK keys (they ship inside the app; they are not secrets). Empty means
+   * purchases are off in this build: the paywall says so instead of failing.
+   */
+  revenueCat: {
+    ios: '',
+    android: '',
+  },
+  termsUrl: 'https://voxa.app/terms',
+  privacyUrl: 'https://voxa.app/privacy',
 } as const;

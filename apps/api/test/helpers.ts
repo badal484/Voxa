@@ -8,16 +8,21 @@ import type { EmailMessage } from '../src/infra/mailer.js';
 import { RateLimiter } from '../src/infra/rate-limit.js';
 import { createRedis, type Redis } from '../src/infra/redis.js';
 import type { AnswerScore, ScoreInput } from '../src/modules/assessments/scorer.js';
+import type { PushMessage, PushResult } from '../src/modules/notifications/push.js';
 
 export interface TestContext {
   app: ReturnType<typeof createApp>;
   deps: Deps;
   emails: EmailMessage[];
+  /** Campaign ids passed to enqueueCampaign. */
+  campaignJobs: string[];
   /** Session ids passed to enqueueFeedback. */
   feedbackJobs: string[];
   clock: { now: Date; advance: (ms: number) => void };
   /** How the fake scorer rates answers; replace per test. */
   scorer: { fn: (input: ScoreInput) => AnswerScore | Promise<AnswerScore>; calls: ScoreInput[] };
+  /** Pushes "sent" in this test; set `dead` to tokens the fake provider reports as uninstalled. */
+  pushes: { sent: { tokens: string[]; message: PushMessage }[]; dead: Set<string> };
   close: () => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -32,6 +37,9 @@ const BASE_ENV = {
   LIVEKIT_URL: 'wss://livekit.test',
   LIVEKIT_API_KEY: 'test-key',
   LIVEKIT_API_SECRET: 'test-secret-that-is-long-enough-for-hs256-signing',
+  ADMIN_ENCRYPTION_KEY: 'test-admin-encryption-key-that-is-long-enough',
+  REVENUECAT_WEBHOOK_AUTH: 'Bearer test-revenuecat-webhook-secret',
+  NOTIFICATION_HOLDOUT_PERCENT: '0',
 };
 
 let shared: { database: Database; redis: Redis } | undefined;
@@ -44,6 +52,7 @@ export async function createTestContext(
   const { database, redis } = shared;
   const emails: EmailMessage[] = [];
   const feedbackJobs: string[] = [];
+  const campaignJobs: string[] = [];
   const clock = {
     now: new Date(),
     advance(ms: number) {
@@ -61,6 +70,7 @@ export async function createTestContext(
     }),
     calls: [],
   };
+  const pushes: TestContext['pushes'] = { sent: [], dead: new Set() };
   const deps: Deps = {
     env,
     logger: pino({ level: 'silent' }),
@@ -69,10 +79,21 @@ export async function createTestContext(
     rateLimiter: new RateLimiter(redis),
     sendEmail: async (m) => void emails.push(m),
     enqueueFeedback: async (id) => void feedbackJobs.push(id),
+    enqueueCampaign: async (id) => void campaignJobs.push(id),
     answerScorer: {
       score: async (input) => {
         scorer.calls.push(input);
         return scorer.fn(input);
+      },
+    },
+    push: {
+      send: async (tokens, message): Promise<PushResult[]> => {
+        pushes.sent.push({ tokens, message });
+        return tokens.map((token) => ({
+          token,
+          ok: !pushes.dead.has(token),
+          invalid: pushes.dead.has(token),
+        }));
       },
     },
     now: () => clock.now,
@@ -84,7 +105,11 @@ export async function createTestContext(
     feedbackJobs,
     clock,
     scorer,
+    pushes,
+    campaignJobs,
     async reset() {
+      pushes.sent.length = 0;
+      pushes.dead.clear();
       emails.length = 0;
       scorer.calls.length = 0;
       scorer.fn = () => ({
@@ -96,9 +121,10 @@ export async function createTestContext(
         coherence: 'B1',
       });
       feedbackJobs.length = 0;
+      campaignJobs.length = 0;
       clock.now = new Date();
       await database.pool.query(
-        'TRUNCATE users, otp_codes, conversation_sessions, corrections RESTART IDENTITY CASCADE',
+        'TRUNCATE users, otp_codes, conversation_sessions, corrections, webhook_events, promo_codes, offers, campaigns, admin_users RESTART IDENTITY CASCADE',
       );
       await redis.flushdb();
     },

@@ -8,6 +8,7 @@ Read `docs/ARCHITECTURE.md` before structural changes and `docs/ROADMAP.md` for 
 - `packages/learning-engine`: pure TypeScript teaching logic (skill graph, IRT placement, mastery, FSRS reviews, planner). No I/O; the API persists its state. Change teaching rules here, with tests in `test/engine.test.ts`.
 - `apps/api`: modular monolith. Each feature is a folder in `src/modules/<name>/` with `*.routes.ts` (HTTP, validation) and `*.service.ts` (logic). Services receive `Deps` from `src/container.ts`; never import infrastructure singletons directly.
 - `apps/agent`: voice agent worker (LiveKit Agents, Deepgram, Cartesia, Claude). No database access: it talks to the API's `/internal/v1` endpoints. Prompts live in `src/prompt.ts`.
+- `apps/admin`: admin panel (React 19, Vite, Tailwind, TanStack Query). Talks only to `/admin/v1`; permissions come from `@voxa/shared` `ADMIN_ROLES` and are enforced by the API, the UI only hides what a role cannot use.
 - `apps/mobile`: React Native CLI app. `src/features/<area>/` for screens, `src/components/` for shared UI, `src/stores/` (Zustand), `src/services/api/` (the only place that calls the API).
 
 ## Rules

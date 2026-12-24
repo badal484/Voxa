@@ -5,9 +5,16 @@ import { pinoHttp } from 'pino-http';
 import type { Deps } from './container.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { genRequestId } from './middleware/request-id.js';
+import { AdminAuthService } from './modules/admin/admin-auth.service.js';
+import { adminRoutes } from './modules/admin/admin.routes.js';
+import { AdminService } from './modules/admin/admin.service.js';
+import { CampaignsService } from './modules/admin/campaigns.service.js';
 import { assessmentsRoutes } from './modules/assessments/assessments.routes.js';
 import { AssessmentsService } from './modules/assessments/assessments.service.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { billingRoutes } from './modules/billing/billing.routes.js';
+import { BillingService } from './modules/billing/billing.service.js';
+import { webhooksRoutes } from './modules/billing/webhooks.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { AccessTokens } from './modules/auth/tokens.js';
 import { conversationsRoutes } from './modules/conversations/conversations.routes.js';
@@ -15,6 +22,10 @@ import { ConversationsService } from './modules/conversations/conversations.serv
 import { healthRoutes } from './modules/health/health.routes.js';
 import { internalRoutes } from './modules/internal/internal.routes.js';
 import { learningRoutes } from './modules/learning/learning.routes.js';
+import { offersRoutes } from './modules/offers/offers.routes.js';
+import { OffersService } from './modules/offers/offers.service.js';
+import { notificationsRoutes } from './modules/notifications/notifications.routes.js';
+import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { LearningService } from './modules/learning/learning.service.js';
 import { usersRoutes } from './modules/users/users.routes.js';
 import { UsersService } from './modules/users/users.service.js';
@@ -51,16 +62,38 @@ export function createApp(deps: Deps): Express {
   const auth = new AuthService(deps, tokens);
   const users = new UsersService(deps);
   const learning = new LearningService(deps);
-  const conversations = new ConversationsService(deps, learning);
+  const billing = new BillingService(deps);
+  const notifications = new NotificationsService(deps, deps.push);
+  const offers = new OffersService(deps, billing, notifications);
+  billing.onChange((e) => offers.onBillingEvent(e));
+  billing.onChange(async (e) => {
+    // A failed renewal can't wait for the hourly journey run.
+    if (e.type === 'BILLING_ISSUE') {
+      await notifications.notify(e.userId, {
+        templateKey: 'billing_issue',
+        dedupeKey: `billing_issue:${e.userId}:${e.at.toISOString().slice(0, 10)}`,
+      });
+    }
+  });
+  const conversations = new ConversationsService(deps, learning, billing);
   const assessments = new AssessmentsService(deps, conversations, learning);
   conversations.useAssessments(assessments);
 
+  const adminAuth = new AdminAuthService(deps);
+  const adminService = new AdminService(deps, adminAuth, billing);
+  const campaigns = new CampaignsService(deps, adminAuth, notifications);
+
   app.use('/health', healthRoutes(deps));
+  app.use('/admin/v1', adminRoutes(deps, adminAuth, adminService, campaigns));
   app.use('/v1/auth', authRoutes(deps, auth, tokens));
   app.use('/v1/me', usersRoutes(deps, users, auth, tokens));
   app.use('/v1/conversations', conversationsRoutes(deps, conversations, tokens));
   app.use('/v1/assessments', assessmentsRoutes(deps, assessments, tokens));
+  app.use('/v1/billing', billingRoutes(deps, billing, tokens));
+  app.use('/v1/offers', offersRoutes(deps, offers, tokens));
+  app.use('/v1/notifications', notificationsRoutes(deps, notifications, tokens));
   app.use('/v1', learningRoutes(deps, learning, tokens));
+  app.use('/webhooks', webhooksRoutes(deps, billing));
   // The transcript of a 15-minute session can approach 100 KB.
   app.use(
     '/internal/v1',

@@ -1,4 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
+import { useQuery } from '@tanstack/react-query';
+import type { Entitlement } from '@voxa/shared';
 import { findLanguage } from '@voxa/shared';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Button } from '../../components/Button';
@@ -20,12 +22,36 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** "Pro · Renews 12 Mar", "Free", "Pro · Free access until 3 Apr". */
+export function planLabel(e: Entitlement | undefined): string {
+  if (!e) return '—';
+  const name = en.plan[e.plan];
+  const date = e.expiresAt
+    ? new Date(e.expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    : null;
+  switch (e.status) {
+    case 'trial':
+      return `${name} · ${en.plan.trial}${date ? ` · ${en.plan.renews} ${date}` : ''}`;
+    case 'active':
+      return date ? `${name} · ${en.plan.renews} ${date}` : name;
+    case 'cancelled_active':
+      return `${name} · ${en.plan.cancelled} ${date ?? ''}`.trim();
+    case 'billing_issue':
+      return `${name} · ${en.plan.billingIssue}`;
+    case 'granted':
+      return `${name} · ${en.plan.granted} ${date ?? ''}`.trim();
+    default:
+      return name;
+  }
+}
+
 export function ProfileScreen() {
   const { colors } = useTheme();
   const me = useSession((s) => s.me);
   const signOut = useSession((s) => s.signOut);
   const p = me?.profile;
   const navigation = useNavigation();
+  const billing = useQuery({ queryKey: ['billing'], queryFn: api.billing }).data;
 
   function confirmDelete() {
     Alert.alert(en.profile.deleteConfirmTitle, en.profile.deleteConfirmBody, [
@@ -57,7 +83,25 @@ export function ProfileScreen() {
         <Row label="Goal" value={(p?.goal && GOAL_LABELS[p.goal]?.title) || '—'} />
         <Row label="Daily goal" value={p?.dailyMinutes ? `${p.dailyMinutes} min` : '—'} />
         <Row label="Coach" value={p?.coach ? p.coach[0]!.toUpperCase() + p.coach.slice(1) : '—'} />
+        <Row label={en.profile.plan} value={planLabel(billing)} />
       </View>
+      {billing?.plan !== 'premium' ? (
+        <Button
+          label={en.plan.upgrade}
+          onPress={() => navigation.navigate('Paywall', { reason: 'upgrade' })}
+        />
+      ) : null}
+      <Button
+        kind="secondary"
+        label={en.profile.redeem}
+        onPress={() => navigation.navigate('RedeemCode')}
+      />
+      <Button
+        kind="secondary"
+        label={en.notifications.open}
+        onPress={() => navigation.navigate('NotificationSettings')}
+      />
+      <Button kind="secondary" label={en.inbox.open} onPress={() => navigation.navigate('Inbox')} />
       <Button
         kind="secondary"
         label={en.memories.open}

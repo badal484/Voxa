@@ -73,3 +73,7 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Firebase config (per project, not committed)
+android/app/google-services.json
+ios/Voxa/GoogleService-Info.plist

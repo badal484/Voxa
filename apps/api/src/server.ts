@@ -9,6 +9,7 @@ import { createQueues } from './infra/queues.js';
 import { createRedis } from './infra/redis.js';
 import { createLogger } from './lib/logger.js';
 import { ClaudeAnswerScorer } from './modules/assessments/scorer.js';
+import { createPushSender } from './modules/notifications/push.js';
 
 const env = loadEnv();
 const logger = createLogger(env);
@@ -32,12 +33,17 @@ const deps: Deps = {
       { jobId: sessionId },
     );
   },
+  // A resumed campaign gets a new job; reruns are harmless because sends are deduplicated.
+  enqueueCampaign: async (campaignId) => {
+    await queues.campaigns.add('send', { campaignId }, { jobId: `${campaignId}-${Date.now()}` });
+  },
   // Placement answers are scored while the learner waits; the SDK's own retries cover blips.
   answerScorer: new ClaudeAnswerScorer(new Anthropic({ timeout: 20_000, maxRetries: 1 }), {
     model: env.ASSESSMENT_MODEL,
     effort: env.ASSESSMENT_EFFORT,
     logger,
   }),
+  push: createPushSender(env, logger),
   now: () => new Date(),
 };
 

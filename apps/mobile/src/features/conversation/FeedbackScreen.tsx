@@ -10,6 +10,7 @@ import { VoiceOrb } from '../../components/VoiceOrb';
 import { en } from '../../i18n/en';
 import type { RootStackParams } from '../../navigation/types';
 import { api } from '../../services/api';
+import { pushPermission, pushPromptSeen } from '../../services/push';
 import { useSession } from '../../stores/session';
 import { radii, spacing, useTheme } from '../../theme';
 import { isFeedbackSettled } from './helpers';
@@ -38,7 +39,14 @@ export function FeedbackScreen({ route, navigation }: Props) {
   }, []);
 
   const settled = isFeedbackSettled(data);
-  const close = () => navigation.goBack();
+  // After the first conversation, offer reminders once (our explanation, then the system prompt).
+  const close = async () => {
+    if (!pushPromptSeen() && (await pushPermission().catch(() => 'denied')) === 'undetermined') {
+      navigation.replace('PushPrompt');
+    } else {
+      navigation.goBack();
+    }
+  };
   const again = () => navigation.replace('Conversation', { scenarioId });
 
   if (!settled) {

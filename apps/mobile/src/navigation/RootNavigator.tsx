@@ -6,6 +6,11 @@ import { EmailScreen } from '../features/auth/EmailScreen';
 import { ConversationScreen } from '../features/conversation/ConversationScreen';
 import { FeedbackScreen } from '../features/conversation/FeedbackScreen';
 import { MemoriesScreen } from '../features/memories/MemoriesScreen';
+import { InboxScreen } from '../features/notifications/InboxScreen';
+import { NotificationSettingsScreen } from '../features/notifications/NotificationSettingsScreen';
+import { PushPromptScreen } from '../features/notifications/PushPromptScreen';
+import { PaywallScreen } from '../features/paywall/PaywallScreen';
+import { RedeemCodeScreen } from '../features/paywall/RedeemCodeScreen';
 import { AgeScreen } from '../features/onboarding/AgeScreen';
 import { DailyGoalScreen } from '../features/onboarding/DailyGoalScreen';
 import { GoalScreen } from '../features/onboarding/GoalScreen';
@@ -78,6 +83,31 @@ export function RootNavigator() {
             name="Memories"
             component={MemoriesScreen}
             options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="Paywall"
+            component={PaywallScreen}
+            options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+          />
+          <Root.Screen
+            name="RedeemCode"
+            component={RedeemCodeScreen}
+            options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+          />
+          <Root.Screen
+            name="Inbox"
+            component={InboxScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="NotificationSettings"
+            component={NotificationSettingsScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="PushPrompt"
+            component={PushPromptScreen}
+            options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
           />
         </>
       )}

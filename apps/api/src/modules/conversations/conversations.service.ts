@@ -1,4 +1,5 @@
 import {
+  ASSESSMENT_KINDS,
   findScenario,
   type AgentContext,
   type CompleteSessionBody,
@@ -15,6 +16,7 @@ import {
   type ConversationSessionRow,
 } from '../../db/schema.js';
 import { createRoomToken, ROOM_TOKEN_TTL_SECONDS } from '../../infra/livekit.js';
+import type { BillingService } from '../billing/billing.service.js';
 import type { LearningService } from '../learning/learning.service.js';
 import { AppError } from '../../lib/errors.js';
 import { newId } from '../../lib/ids.js';
@@ -47,6 +49,7 @@ export class ConversationsService {
   constructor(
     private readonly deps: Deps,
     private readonly learning: LearningService,
+    private readonly billing: Pick<BillingService, 'allowance'>,
   ) {}
 
   useAssessments(hooks: AssessmentHooks) {
@@ -91,6 +94,12 @@ export class ConversationsService {
       );
     }
 
+    // Practice conversations use the plan's daily allowance; level tests are always free.
+    const isTest = (ASSESSMENT_KINDS as readonly string[]).includes(scenarioId);
+    const maxMinutes = isTest
+      ? env.CONVERSATION_MAX_MINUTES
+      : Math.min(env.CONVERSATION_MAX_MINUTES, (await this.billing.allowance(userId)).minutes);
+
     // A learner talks in one room at a time: close any session that never started.
     await db
       .update(conversationSessions)
@@ -103,7 +112,7 @@ export class ConversationsService {
     const roomName = `conv_${id}`;
     await db
       .insert(conversationSessions)
-      .values({ id, userId, scenarioId, roomName, createdAt: now() });
+      .values({ id, userId, scenarioId, roomName, maxMinutes, createdAt: now() });
 
     const token = await createRoomToken(env, {
       sessionId: id,
@@ -116,7 +125,7 @@ export class ConversationsService {
       livekitUrl: env.LIVEKIT_URL,
       token,
       tokenExpiresAt: new Date(now().getTime() + ROOM_TOKEN_TTL_SECONDS * 1000).toISOString(),
-      maxMinutes: env.CONVERSATION_MAX_MINUTES,
+      maxMinutes,
     };
   }
 
@@ -210,7 +219,7 @@ export class ConversationsService {
     return {
       sessionId: s.id,
       scenarioId: s.scenarioId,
-      maxMinutes: env.CONVERSATION_MAX_MINUTES,
+      maxMinutes: s.maxMinutes ?? env.CONVERSATION_MAX_MINUTES,
       learner: {
         displayName: profile?.displayName ?? null,
         nativeLanguage: profile?.nativeLanguage ?? null,

@@ -44,6 +44,8 @@ jobs:
         run: pnpm typecheck
       - name: Test
         run: pnpm test
+      - name: Build admin panel
+        run: pnpm --filter @voxa/admin build
       - name: Bundle mobile JavaScript (Android)
         working-directory: apps/mobile
         run: npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output /tmp/android.bundle

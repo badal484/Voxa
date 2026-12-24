@@ -33,7 +33,7 @@ import { VoiceOrb } from '../../components/VoiceOrb';
 import { en } from '../../i18n/en';
 import type { RootStackParams } from '../../navigation/types';
 import { api } from '../../services/api';
-import { friendlyMessage } from '../../services/api/errors';
+import { ApiClientError, friendlyMessage } from '../../services/api/errors';
 import { palette, radii, spacing } from '../../theme';
 import {
   assessmentItemFrom,
@@ -96,6 +96,11 @@ export function ConversationScreen({ route, navigation }: Props) {
         setPhase('live');
       } catch (err) {
         if (cancelled) return;
+        // Today's free minutes are used up: show plans instead of an error.
+        if (err instanceof ApiClientError && err.code === 'PLAN_LIMIT_REACHED') {
+          navigation.replace('Paywall', { reason: 'limit' });
+          return;
+        }
         setError(friendlyMessage(err));
         setPhase('error');
       }
@@ -104,7 +109,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       cancelled = true;
       void AudioSession.stopAudioSession();
     };
-  }, [scenarioId, kind, selfRating, attempt]);
+  }, [scenarioId, kind, selfRating, attempt, navigation]);
 
   const retry = () => {
     setPhase('preparing');
