@@ -179,6 +179,9 @@ export const api = {
       method: 'POST',
       body: {},
     }),
+  /** Emails the learner a copy of all their data (to the account's address only). */
+  exportData: () =>
+    apiClient.request<{ sentTo: string }>('/v1/me/export', { method: 'POST', body: {} }),
   deleteAccount: () =>
     apiClient.request<{ deletionScheduled: true; graceDays: number }>('/v1/me', {
       method: 'DELETE',

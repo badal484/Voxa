@@ -6,7 +6,13 @@ import type {
   SupportPriority,
   SupportStatus,
 } from '@voxa/shared';
-import { SUPPORT_CATEGORIES, SUPPORT_PRIORITIES, SUPPORT_STATUSES } from '@voxa/shared';
+import {
+  HELP_ARTICLES,
+  HELP_TOPICS,
+  SUPPORT_CATEGORIES,
+  SUPPORT_PRIORITIES,
+  SUPPORT_STATUSES,
+} from '@voxa/shared';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, patch, post } from '../api';
@@ -42,6 +48,16 @@ const statusTone = (s: SupportStatus) =>
   s === 'open' ? ('warn' as const) : s === 'waiting' ? ('brand' as const) : ('good' as const);
 const priorityTone = (p: SupportPriority) =>
   p === 'urgent' ? ('bad' as const) : p === 'high' ? ('warn' as const) : ('neutral' as const);
+
+/** A help article's answer as a reply: on its own with a greeting and sign-off, or added to the
+ * text already written (before the sign-off, if there is one). */
+export function withHelpAnswer(current: string, answer: string, name: string | null): string {
+  if (!current.trim()) return `Hi ${name ?? 'there'},\n\n${answer}\n\nVoxa Support`;
+  const signOff = current.lastIndexOf('\n\nVoxa Support');
+  return signOff === -1
+    ? `${current.trimEnd()}\n\n${answer}`
+    : `${current.slice(0, signOff).trimEnd()}\n\n${answer}${current.slice(signOff)}`;
+}
 
 /** "3 h" since the learner (or team) last wrote. */
 export function waited(iso: string, now = new Date()): string {
@@ -267,6 +283,26 @@ export function SupportTicketView() {
                       Send and resolve
                     </Button>
                   ) : null}
+                  <Select
+                    aria-label="Insert a help answer"
+                    className="w-auto"
+                    value=""
+                    onChange={(e) => {
+                      const a = HELP_ARTICLES.find((x) => x.id === e.target.value);
+                      if (a) setMessage((m) => withHelpAnswer(m, a.answer, t.learner.displayName));
+                    }}
+                  >
+                    <option value="">Insert a help answer…</option>
+                    {Object.entries(HELP_TOPICS).map(([topic, label]) => (
+                      <optgroup key={topic} label={label}>
+                        {HELP_ARTICLES.filter((a) => a.topic === topic).map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.question}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </Select>
                   <Button variant="ghost" disabled={draft.isPending} onClick={() => draft.mutate()}>
                     {draft.isPending ? 'Drafting…' : 'Draft a reply with AI'}
                   </Button>

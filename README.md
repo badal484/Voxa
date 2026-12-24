@@ -140,6 +140,7 @@ API tests need Postgres and Redis running (`pnpm db:up`). They use the `voxa_tes
 | POST   | `/v1/auth/logout`                  | Revoke the session                       |
 | GET    | `/v1/me`                           | Current user and learner profile         |
 | PATCH  | `/v1/me/profile`                   | Update profile, complete onboarding      |
+| POST   | `/v1/me/export`                    | Email the learner a copy of their data   |
 | DELETE | `/v1/me`                           | Schedule account deletion (30-day grace) |
 | POST   | `/v1/conversations/text`           | Start a text chat (coach writes first)   |
 | POST   | `/v1/conversations/:id/messages`   | Send a text-chat message, get the reply  |

@@ -123,6 +123,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'Open the You tab and tap "Notifications" to choose which reminders you get and your quiet hours. We never send reminders during your quiet hours.',
   },
   {
+    id: 'my_data',
+    topic: 'privacy',
+    question: 'Can I get a copy of my data?',
+    answer:
+      'Yes. Open the You tab and tap "Email me a copy of my data". We email everything we hold about you (profile, conversations, notebook, memories, plans and help requests) to your account’s address as a file any text editor opens. You can ask once every 12 hours.',
+  },
+  {
     id: 'delete',
     topic: 'account',
     question: 'How do I delete my account?',

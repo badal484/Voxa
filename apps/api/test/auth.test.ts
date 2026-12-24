@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { isGuessable } from '../src/config/env.js';
 import { createTestContext, lastCode, signIn, type TestContext } from './helpers.js';
 
 let ctx: TestContext;
@@ -210,5 +211,50 @@ describe('access tokens', () => {
       .set('Authorization', `Bearer ${forged}`)
       .expect(401);
     expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+});
+
+describe('store review account', () => {
+  it('signs in with the fixed code, sends no email, and still limits wrong tries', async () => {
+    const review = await createTestContext({
+      REVIEW_ACCOUNT_EMAIL: 'Review@Voxa.test',
+      REVIEW_ACCOUNT_CODE: '402816',
+    });
+    const ask = () =>
+      request(review.app)
+        .post('/v1/auth/email/request-code')
+        .send({ email: 'review@voxa.test' })
+        .expect(202);
+    const tryCode = (code: string) =>
+      request(review.app).post('/v1/auth/email/verify').send({ email: 'review@voxa.test', code });
+
+    await ask();
+    expect(review.emails).toEqual([]);
+    const ok = await tryCode('402816').expect(200);
+    expect(ok.body.accessToken).toBeTruthy();
+    // Single use, like any code.
+    expect((await tryCode('402816').expect(400)).body.error.code).toBe('OTP_INVALID');
+
+    // Guessing is limited the same way as for everyone.
+    await ask();
+    for (let i = 0; i < 4; i++) await tryCode('000001').expect(400);
+    expect((await tryCode('000001').expect(429)).body.error.code).toBe('OTP_TOO_MANY_ATTEMPTS');
+
+    // Everyone else still gets an emailed, random code.
+    await request(review.app)
+      .post('/v1/auth/email/request-code')
+      .send({ email: 'someone@voxa.test' })
+      .expect(202);
+    expect(review.emails).toHaveLength(1);
+  });
+
+  it('refuses half a setting, and easy codes in production', async () => {
+    expect(isGuessable('123456')).toBe(true);
+    expect(isGuessable('987654')).toBe(true);
+    expect(isGuessable('777777')).toBe(true);
+    expect(isGuessable('402816')).toBe(false);
+    await expect(createTestContext({ REVIEW_ACCOUNT_EMAIL: 'r@voxa.test' })).rejects.toThrow(
+      /together/,
+    );
   });
 });

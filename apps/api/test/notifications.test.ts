@@ -130,6 +130,7 @@ describe('journeys', () => {
     trials: [],
     billingIssues: [],
     supportReplies: [],
+    pendingOffers: [],
     ...over,
   });
   const keys = (s: JourneySnapshot) => journeyMessages(s, NOON).map((m) => m.templateKey);

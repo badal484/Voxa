@@ -22,6 +22,7 @@ import { fallbackScore } from './modules/assessments/scorer.js';
 import { LearningService } from './modules/learning/learning.service.js';
 import { ConversationsService } from './modules/conversations/conversations.service.js';
 import { CampaignsService } from './modules/admin/campaigns.service.js';
+import { purgeDeletedAccounts } from './modules/users/purge.js';
 import { JourneyRunner } from './modules/notifications/journeys.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { createPushSender } from './modules/notifications/push.js';
@@ -107,6 +108,15 @@ await maintenanceQueue.upsertJobScheduler(
   { pattern: '17 * * * *' },
   { name: 'cleanup' },
 );
+// Accounts whose 30-day deletion grace period has ended are deleted for good, once a day.
+await maintenanceQueue.upsertJobScheduler(
+  'purge-deleted',
+  { pattern: '41 2 * * *' },
+  {
+    name: 'purge-deleted',
+    opts: { attempts: 10, backoff: { type: 'exponential', delay: 60_000 } },
+  },
+);
 // Automatic messages (reminders, streaks, reviews, trial warnings): every hour, so each learner
 // gets theirs at the right local time.
 await maintenanceQueue.upsertJobScheduler(
@@ -151,6 +161,10 @@ const maintenanceWorker = new Worker(
   async (job) => {
     if (job.name === 'journeys') {
       logger.info(await journeys.run(), 'journeys done');
+      return;
+    }
+    if (job.name === 'purge-deleted') {
+      await purgeDeletedAccounts({ db: database.db, env, now: () => new Date(), logger });
       return;
     }
     const dayAgo = new Date(Date.now() - 86_400_000);

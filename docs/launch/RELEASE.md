@@ -15,7 +15,7 @@ These are one-off tasks, and they block launch.
 - [ ] Android upload key: create one, enrol in Play App Signing, and set the four properties below.
 - [ ] iOS: in Xcode, set the signing team, turn on the Push Notifications capability, and register the App ID.
 - [ ] The terms and privacy pages are live, and their URLs are in `config` and the store listings.
-- [ ] A review account for Apple and Google with a fixed sign-in code. This needs a small reviewer allow-list in the API, which isn't built yet.
+- [ ] A review account for Apple and Google: set `REVIEW_ACCOUNT_EMAIL` and `REVIEW_ACCOUNT_CODE`, finish onboarding, grant Pro, and remove the settings after approval ([STORE_LISTING.md](STORE_LISTING.md#app-review-notes-apple))
 - [ ] External penetration test, plus the production settings in [SECURITY_REVIEW.md](../SECURITY_REVIEW.md#before-launch).
 - [ ] Load tests on staging ([LOAD_TESTING.md](../LOAD_TESTING.md)), including the voice step-up. Write the numbers down.
 - [ ] Crash reporting. None is in the app yet. Add one (and update the privacy labels), or watch the store consoles' crash pages daily during rollout.

@@ -60,7 +60,9 @@ export class AuthService {
       );
     }
 
-    const code = sixDigitCode();
+    // The store review account signs in with a fixed code; its mailbox may not exist.
+    const review = env.REVIEW_ACCOUNT_CODE !== undefined && email === env.REVIEW_ACCOUNT_EMAIL;
+    const code = review ? env.REVIEW_ACCOUNT_CODE! : sixDigitCode();
     const createdAt = now();
     await db.transaction(async (tx) => {
       // Only the newest code works: retire any earlier unused ones.
@@ -77,10 +79,14 @@ export class AuthService {
       });
     });
 
-    await this.deps.sendEmail(
-      otpEmail(email, code, Math.round(env.OTP_TTL_SECONDS / 60)),
-      requestId,
-    );
+    if (review) {
+      this.deps.logger.warn({ requestId }, 'review account asked for a sign-in code');
+    } else {
+      await this.deps.sendEmail(
+        otpEmail(email, code, Math.round(env.OTP_TTL_SECONDS / 60)),
+        requestId,
+      );
+    }
     return { expiresInSeconds: env.OTP_TTL_SECONDS, resendAfterSeconds: cooldown };
   }
 

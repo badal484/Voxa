@@ -5,9 +5,11 @@ import {
   conversationSessions,
   learnerProfiles,
   notebookCards,
+  offers,
   subscriptions,
   supportMessages,
   supportTickets,
+  userOffers,
   users,
 } from '../../db/schema.js';
 import { localDay, streakDays } from '../../lib/days.js';
@@ -41,6 +43,8 @@ export interface JourneySnapshot {
   billingIssues: { id: string; expiresAt: Date | null }[];
   /** Unread team replies to the learner's help requests (latest message of each). */
   supportReplies: { messageId: string; number: number }[];
+  /** Offers given to the learner but never seen or announced (e.g. held back overnight). */
+  pendingOffers: { id: string; title: string; label: string }[];
 }
 
 const daysBetween = (a: Date, b: Date) => Math.floor((b.getTime() - a.getTime()) / DAY_MS);
@@ -140,6 +144,17 @@ export function journeyMessages(s: JourneySnapshot, now: Date): NotifyRequest[] 
       templateKey: 'streak_protect',
       vars: { streak: s.streak },
       dedupeKey: `streak:${s.localDate}`,
+      deferrable: true,
+    });
+  }
+
+  // Last, so the learner's own reminders come first: an offer that arrived during quiet hours.
+  // The gatekeeper still applies consent, teen mode and the marketing caps.
+  for (const o of s.pendingOffers) {
+    out.push({
+      templateKey: 'offer_available',
+      vars: { title: o.title, label: o.label },
+      dedupeKey: `offer:${o.id}`,
       deferrable: true,
     });
   }
@@ -321,6 +336,21 @@ export class JourneyRunner {
         ),
       )
       .orderBy(desc(supportMessages.createdAt));
+    // Offers handed out (for example on a lapsed subscription) that the learner hasn't seen.
+    const pendingOffers = await db
+      .select({ id: userOffers.id, title: offers.title, label: offers.label })
+      .from(userOffers)
+      .innerJoin(offers, eq(offers.id, userOffers.offerId))
+      .where(
+        and(
+          eq(userOffers.userId, u.id),
+          eq(userOffers.status, 'available'),
+          gte(userOffers.availableAt, new Date(at.getTime() - 2 * DAY_MS)),
+          sql`(${userOffers.expiresAt} is null or ${userOffers.expiresAt} > ${at.toISOString()}::timestamptz)`,
+          eq(offers.status, 'active'),
+          gt(offers.endsAt, at),
+        ),
+      );
     const seen = new Set<number>();
     const replies = teamMessages.filter((m) => !seen.has(m.number) && seen.add(m.number));
 
@@ -357,6 +387,7 @@ export class JourneyRunner {
         .filter((s) => s.status === 'billing_issue' && (!s.expiresAt || s.expiresAt > at))
         .map((s) => ({ id: s.id, expiresAt: s.expiresAt })),
       supportReplies: replies,
+      pendingOffers,
     };
   }
 }

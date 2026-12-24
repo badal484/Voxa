@@ -84,4 +84,10 @@ Every screenshot must show the real app UI.
 
 > Voxa is a speaking app: the main feature needs the microphone and a network connection. Sign in with the email below; the code is fixed for the review account. Tap "Start" on Today to begin a conversation. If you can't speak during review, tap "Can't talk right now? Type instead" for the same coach in text. Subscriptions use StoreKit through RevenueCat; use a sandbox account to test purchases.
 
-Set up a review account with a fixed code before submitting. This needs a small change to sign-in: a reviewer allow-list in the API, which isn't built yet.
+Before submitting, set up the review account:
+
+1. Choose an email on your domain (it needn't be a real mailbox) and a random 6-digit code, then set `REVIEW_ACCOUNT_EMAIL` and `REVIEW_ACCOUNT_CODE` on the API. That email gets the fixed code and no email is sent. Rate limits and the 5-wrong-tries limit still apply.
+2. Sign in once yourself and finish onboarding, so reviewers land on Today.
+3. In the admin panel, give the account Pro with a grant, so reviewers can try everything without paying.
+4. Put the email and code in the review notes for Apple (App Review Information) and Google (App access).
+5. Remove both settings after approval. Anyone who learns the code can sign in to that one account, which has no access beyond a learner's.

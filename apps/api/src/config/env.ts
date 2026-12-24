@@ -26,6 +26,16 @@ const envSchema = z
       .default(10 * 60),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().nonnegative().default(60),
+    /** App Store and Play review: this one email signs in with REVIEW_ACCOUNT_CODE and gets no email.
+     * Set both for the review, unset them after approval. */
+    REVIEW_ACCOUNT_EMAIL: z
+      .email()
+      .transform((e) => e.trim().toLowerCase())
+      .optional(),
+    REVIEW_ACCOUNT_CODE: z
+      .string()
+      .regex(/^\d{6}$/, 'REVIEW_ACCOUNT_CODE must be 6 digits')
+      .optional(),
     CORS_ORIGINS: z
       .string()
       .default('')
@@ -114,6 +124,22 @@ const envSchema = z
         path: ['REVENUECAT_WEBHOOK_AUTH'],
         message: 'required in production, or anyone could fake purchases',
       });
+    if (!env.REVIEW_ACCOUNT_EMAIL !== !env.REVIEW_ACCOUNT_CODE)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['REVIEW_ACCOUNT_CODE'],
+        message: 'set REVIEW_ACCOUNT_EMAIL and REVIEW_ACCOUNT_CODE together, or neither',
+      });
+    if (
+      env.NODE_ENV === 'production' &&
+      env.REVIEW_ACCOUNT_CODE &&
+      isGuessable(env.REVIEW_ACCOUNT_CODE)
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['REVIEW_ACCOUNT_CODE'],
+        message: 'choose a code that is not a repeated digit or a run like 123456',
+      });
     if (env.PUSH_PROVIDER === 'fcm' && !env.FIREBASE_SERVICE_ACCOUNT)
       ctx.addIssue({
         code: 'custom',
@@ -129,6 +155,13 @@ const envSchema = z
   });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** 000000, 777777, 123456, 987654 and the like: the first codes anyone tries. */
+export function isGuessable(code: string): boolean {
+  const d = [...code].map(Number);
+  const steps = new Set(d.slice(1).map((x, i) => x - d[i]!));
+  return steps.size === 1 && [0, 1, -1].includes([...steps][0]!);
+}
 
 /** Parse and validate the environment once at start-up; fail fast with a readable message. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {

@@ -4,6 +4,7 @@ import { api, apiClient, onSessionEnded } from '../services/api';
 import { keychainTokenStore } from '../services/auth/keychainTokenStore';
 import { signOutPurchases } from '../services/purchases';
 import { unregisterPush } from '../services/push';
+import { cachedProfile } from '../services/storage/queryCache';
 import { ApiClientError } from '../services/api/errors';
 import { onboardingPayload, useOnboarding } from './onboarding';
 
@@ -34,7 +35,7 @@ export const useSession = create<SessionState>()((set) => ({
     } catch (err) {
       // Offline at launch: keep the session; screens show cached data and retry.
       if (err instanceof ApiClientError && (err.code === 'NETWORK' || err.code === 'TIMEOUT')) {
-        set({ status: 'signedIn' });
+        set({ status: 'signedIn', me: cachedProfile.load() });
       } else {
         await apiClient.clearSession();
         set({ status: 'signedOut', me: null });
@@ -82,3 +83,10 @@ export const useSession = create<SessionState>()((set) => ({
 }));
 
 onSessionEnded(() => useSession.setState({ status: 'signedOut', me: null }));
+
+// Keep the profile on the phone while signed in, so an offline launch still opens the app.
+useSession.subscribe((s, prev) => {
+  if (s.status === 'signedOut') {
+    if (prev.status !== 'signedOut') cachedProfile.clear();
+  } else if (s.me && s.me !== prev.me) cachedProfile.save(s.me);
+});

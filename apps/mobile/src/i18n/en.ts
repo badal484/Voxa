@@ -347,7 +347,10 @@ export const en = {
     reminderTime: 'Daily reminder',
     reminderAuto: 'When I usually practise',
     quietHours: 'Quiet hours',
-    quietSub: 'No notifications from 22:00 to 08:00 your time.',
+    quietWindow: (start: string, end: string) => `${start}–${end}`,
+    quietWindowA11y: (start: string, end: string) => `Quiet from ${start} to ${end}`,
+    quietSub: (start: string, end: string) =>
+      `Nothing buzzes from ${start} to ${end} your time. Messages that arrive then wait until morning.`,
     marketing: 'News and offers by push and email',
     marketingSub: 'Up to one a day, never more than three a week.',
     teenOff: 'Offers stay off for learners under 18.',
@@ -408,7 +411,15 @@ export const en = {
     plan: 'Plan',
     redeem: 'Redeem a code',
     signOut: 'Sign out',
+    exportData: 'Email me a copy of my data',
+    exportTitle: 'Your data',
+    exportSent: (email: string) =>
+      `We've sent everything we hold about you to ${email}. It can take a few minutes to arrive.`,
+    exportFailed: 'Could not send your data',
     deleteAccount: 'Delete account',
+    deleteKeep: 'Keep my account',
+    deleteConfirm: 'Delete',
+    deleteFailed: 'Could not delete',
     deleteConfirmTitle: 'Delete your account?',
     deleteConfirmBody:
       'Your progress and conversations will be deleted after 30 days. Sign in again before then to cancel. Cancel your subscription in the store first.',

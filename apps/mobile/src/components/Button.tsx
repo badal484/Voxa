@@ -14,6 +14,8 @@ interface Props {
   icon?: React.ReactNode;
   style?: ViewStyle;
   testID?: string;
+  /** What a screen reader says, when the visible label is too terse (defaults to the label). */
+  accessibilityLabel?: string;
 }
 
 /** Large, friendly button. Scales down on press (UI thread), shows a spinner while busy. */
@@ -26,6 +28,7 @@ export function Button({
   icon,
   style,
   testID,
+  accessibilityLabel,
 }: Props) {
   const { colors } = useTheme();
   const scale = useSharedValue(1);
@@ -44,7 +47,7 @@ export function Button({
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: !!inactive, busy: !!loading }}
         disabled={inactive}
         onPress={onPress}

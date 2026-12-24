@@ -13,6 +13,13 @@ import { radii, spacing, useTheme } from '../../theme';
 
 const CATEGORIES = ['reminders', 'progress', 'coach', 'product', 'offers'] as const;
 const REMINDER_TIMES = [null, '08:00', '12:30', '18:00', '20:00'] as const;
+/** Quiet-hour windows to choose from; the learner's own, if different, is shown too. */
+const QUIET_WINDOWS: readonly (readonly [string, string])[] = [
+  ['21:00', '07:00'],
+  ['22:00', '08:00'],
+  ['23:00', '09:00'],
+  ['20:00', '09:00'],
+];
 const TEEN = new Set(['under_13', '13_17']);
 
 function Row({
@@ -159,8 +166,28 @@ export function NotificationSettingsScreen() {
               />
             </View>
           )}
+          <Text variant="label" tone="subtle">
+            {en.notifications.quietHours}
+          </Text>
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {(QUIET_WINDOWS.some(([a, b]) => a === p.quietStart && b === p.quietEnd)
+              ? QUIET_WINDOWS
+              : [[p.quietStart, p.quietEnd] as const, ...QUIET_WINDOWS]
+            ).map(([start, end]) => {
+              const on = p.quietStart === start && p.quietEnd === end;
+              return (
+                <Button
+                  key={`${start}-${end}`}
+                  kind={on ? 'primary' : 'secondary'}
+                  label={en.notifications.quietWindow(start, end)}
+                  accessibilityLabel={en.notifications.quietWindowA11y(start, end)}
+                  onPress={() => save.mutate({ quietStart: start, quietEnd: end })}
+                />
+              );
+            })}
+          </View>
           <Text variant="small" tone="muted">
-            {en.notifications.quietHours}: {en.notifications.quietSub}
+            {en.notifications.quietSub(p.quietStart, p.quietEnd)}
           </Text>
         </>
       )}

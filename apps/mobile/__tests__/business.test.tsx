@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import type { ActiveOffer, Entitlement, Inbox } from '@voxa/shared';
+import type { ActiveOffer, Entitlement, Inbox, NotificationPreferences } from '@voxa/shared';
 import { Alert } from 'react-native';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { allowanceLine, HomeScreen } from '../src/features/home/HomeScreen';
 import { InboxScreen, timeAgo } from '../src/features/notifications/InboxScreen';
+import { NotificationSettingsScreen } from '../src/features/notifications/NotificationSettingsScreen';
 import { openDeepLink } from '../src/features/notifications/linking';
 import {
   offerEndsLabel,
@@ -12,7 +13,7 @@ import {
   PaywallScreen,
 } from '../src/features/paywall/PaywallScreen';
 import { RedeemCodeScreen } from '../src/features/paywall/RedeemCodeScreen';
-import { planLabel } from '../src/features/profile/ProfileScreen';
+import { planLabel, ProfileScreen } from '../src/features/profile/ProfileScreen';
 import { api } from '../src/services/api';
 import { useSession } from '../src/stores/session';
 
@@ -195,6 +196,45 @@ describe('Inbox', () => {
     await fireEvent.press(await screen.findByText('3 words to review'));
     expect(read).toHaveBeenCalledWith('n1');
     expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Notebook' });
+  });
+});
+
+describe('Notification settings', () => {
+  it("shows the learner's own quiet hours and saves a new choice", async () => {
+    const prefs: NotificationPreferences = {
+      categories: {},
+      quietStart: '23:30',
+      quietEnd: '07:30',
+      reminderTime: null,
+      marketingConsent: false,
+    };
+    jest.spyOn(api, 'notificationPreferences').mockResolvedValue(prefs);
+    const save = jest
+      .spyOn(api, 'updateNotificationPreferences')
+      .mockImplementation(async (b) => ({ ...prefs, ...b }) as NotificationPreferences);
+    await renderWithQuery(<NotificationSettingsScreen />);
+    expect(await screen.findByText(/Nothing buzzes from 23:30 to 07:30/)).toBeTruthy();
+    expect(screen.getByLabelText('Quiet from 23:30 to 07:30')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Quiet from 21:00 to 07:00'));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({ quietStart: '21:00', quietEnd: '07:00' }),
+    );
+  });
+});
+
+describe('Your data', () => {
+  it('emails the learner a copy of their data', async () => {
+    jest.spyOn(api, 'billing').mockResolvedValue(entitlement({ plan: 'free' }));
+    const exportData = jest
+      .spyOn(api, 'exportData')
+      .mockResolvedValue({ sentTo: 'priya@example.com' });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderWithQuery(<ProfileScreen />);
+    await fireEvent.press(screen.getByText('Email me a copy of my data'));
+    await waitFor(() => expect(exportData).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith('Your data', expect.stringContaining('priya@example.com')),
+    );
   });
 });
 

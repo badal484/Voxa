@@ -19,8 +19,9 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started
 - ✅ Mobile checks: typecheck, unit and screen tests, production JS bundles for Android and iOS build with Metro
 - ✅ Open to every age: teen mode (under 18) and child mode (under 13) instead of an age block ([ADR 0008](adr/0008-open-to-every-age.md))
 - ⬜ Verifiable parental consent and a parent dashboard for under-13s (and under-18s where the law asks for it)
-- ⬜ Daily reminder time picker and local notifications
-- ⬜ Offline cache for the profile (TanStack Query persistence)
+- ✅ Daily reminder time and quiet hours, chosen in notification settings
+- ⬜ Local notifications (reminders that work offline)
+- ✅ Offline cache: the profile and recent screens are kept on the phone for 7 days and wiped on sign-out
 - ⬜ Apple and Google sign-in (needs developer accounts and keys)
 - ⬜ Android/iOS native builds verified on devices (needs a Mac for iOS, Android SDK locally)
 
@@ -64,7 +65,11 @@ See [ADR 0007](adr/0007-hardening-and-launch.md).
 - ✅ Security review with fixes ([SECURITY_REVIEW.md](SECURITY_REVIEW.md)); weekly dependency audit; admin CSP; Android release signing
 - ✅ Store listing text, privacy labels and Data safety answers, release and staged-rollout runbook ([launch/](launch/))
 - ✅ Support: help centre with searchable answers, requests from the app (and "Report a problem" on feedback), a support queue in the admin panel, AI-drafted replies a person checks and sends ([ADR 0009](adr/0009-support.md))
-- ⬜ Support: email channel into the queue, saved replies, satisfaction rating, help in other languages
+- ✅ Support: insert a help-centre answer into a reply
+- ⬜ Support: email channel into the queue, satisfaction rating, help in other languages
+- ✅ Privacy: learners email themselves a copy of all their data; accounts are deleted for good once the 30-day grace period ends (daily job, RevenueCat copy included)
+- ✅ App review account: a fixed sign-in code for one email while the app is in review ([STORE_LISTING.md](launch/STORE_LISTING.md#app-review-notes-apple))
+- ✅ Offer notices held back by quiet hours are sent the next morning
 - ⬜ Voice load test with simulated learners (client not built)
-- ⬜ Launch blockers that need a person: legal advice on children's data, review account, crash reporting, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
+- ⬜ Launch blockers that need a person: legal advice on children's data, crash reporting, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
 - ⬜ Soft launch in 1–2 countries, then staged rollout

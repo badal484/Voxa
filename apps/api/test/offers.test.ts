@@ -3,7 +3,14 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { offers, users } from '../src/db/schema.js';
 import { newId } from '../src/lib/ids.js';
-import { ineligibleReason, type OfferContext } from '../src/modules/offers/offers.service.js';
+import { BillingService } from '../src/modules/billing/billing.service.js';
+import {
+  ineligibleReason,
+  OffersService,
+  type OfferContext,
+} from '../src/modules/offers/offers.service.js';
+import { JourneyRunner } from '../src/modules/notifications/journeys.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { createTestContext, onboardedUser, signIn, type TestContext } from './helpers.js';
 
 const DAY = 86_400_000;
@@ -86,6 +93,48 @@ describe('offers API', () => {
   const fresh = async () => ({ Authorization: `Bearer ${(await signIn(t)).accessToken}` });
   const active = (auth: Record<string, string>) =>
     request(t.app).get('/v1/offers/active?platform=ios').set(auth).expect(200);
+
+  it('announces an offer held back by quiet hours the next morning, once', async () => {
+    // 23:30 UTC: inside the learner's quiet hours (22:00-08:00, UTC learner).
+    t.clock.now = new Date('2026-06-10T23:30:00Z');
+    let auth = await onboardedUser(t);
+    await request(t.app)
+      .put('/v1/notifications/preferences')
+      .set(auth)
+      .send({ marketingConsent: true })
+      .expect(200);
+    await addOffer({ title: 'Start strong' });
+    // An offer handed out at night (as a lapsed subscription does) is deferred, not stored.
+    const [user] = await t.deps.db.select({ id: users.id }).from(users);
+    const notifications = new NotificationsService(t.deps, t.deps.push);
+    const service = new OffersService(t.deps, new BillingService(t.deps), notifications);
+    const offer = await service.active(user!.id);
+    expect(offer).toMatchObject({ title: 'Start strong' });
+    expect(
+      await notifications.notify(user!.id, {
+        templateKey: 'offer_available',
+        vars: { title: offer!.title, label: offer!.label },
+        dedupeKey: `offer:${offer!.id}`,
+        deferrable: true,
+      }),
+    ).toMatchObject({ status: 'deferred' });
+
+    const runner = new JourneyRunner(t.deps, notifications);
+    const offerNotices = async () =>
+      (await request(t.app).get('/v1/notifications/inbox').set(auth)).body.items.filter(
+        (n: { deepLink: string }) => n.deepLink === 'voxa://offer',
+      );
+    await runner.run();
+    expect(await offerNotices()).toEqual([]);
+
+    t.clock.now = new Date('2026-06-11T09:00:00Z');
+    auth = await fresh(); // the clock jumped past the access token's lifetime
+    await runner.run();
+    await runner.run();
+    expect(await offerNotices()).toEqual([
+      expect.objectContaining({ title: 'Start strong', body: '40% off your first year' }),
+    ]);
+  });
 
   it('never shows offers to under-18s', async () => {
     const auth = await onboardedUser(t);

@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Entitlement } from '@voxa/shared';
 import { findLanguage } from '@voxa/shared';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -53,18 +53,24 @@ export function ProfileScreen() {
   const navigation = useNavigation();
   const billing = useQuery({ queryKey: ['billing'], queryFn: api.billing }).data;
 
+  const exportData = useMutation({
+    mutationFn: api.exportData,
+    onSuccess: ({ sentTo }) => Alert.alert(en.profile.exportTitle, en.profile.exportSent(sentTo)),
+    onError: (err) => Alert.alert(en.profile.exportFailed, friendlyMessage(err)),
+  });
+
   function confirmDelete() {
     Alert.alert(en.profile.deleteConfirmTitle, en.profile.deleteConfirmBody, [
-      { text: 'Keep my account', style: 'cancel' },
+      { text: en.profile.deleteKeep, style: 'cancel' },
       {
-        text: 'Delete',
+        text: en.profile.deleteConfirm,
         style: 'destructive',
         onPress: async () => {
           try {
             await api.deleteAccount();
             await signOut();
           } catch (err) {
-            Alert.alert('Could not delete', friendlyMessage(err));
+            Alert.alert(en.profile.deleteFailed, friendlyMessage(err));
           }
         },
       },
@@ -114,6 +120,13 @@ export function ProfileScreen() {
         testID="profile-help"
       />
       <Button kind="secondary" label={en.profile.signOut} onPress={signOut} />
+      <Button
+        kind="ghost"
+        label={en.profile.exportData}
+        loading={exportData.isPending}
+        onPress={() => exportData.mutate()}
+        testID="profile-export"
+      />
       <Button kind="ghost" label={en.profile.deleteAccount} onPress={confirmDelete} />
     </Screen>
   );

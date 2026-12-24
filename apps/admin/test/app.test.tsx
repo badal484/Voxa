@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { setToken } from '../src/api';
+import { withHelpAnswer } from '../src/pages/Support';
 
 type Handler = (body: unknown) => { status?: number; json: unknown };
 
@@ -212,5 +213,15 @@ describe('admin panel', () => {
         resolve: true,
       }),
     );
+  });
+
+  it('builds a reply from a help answer', () => {
+    expect(withHelpAnswer('', 'Tap Restore.', 'Priya')).toBe(
+      'Hi Priya,\n\nTap Restore.\n\nVoxa Support',
+    );
+    expect(withHelpAnswer('Hi Priya,\n\nSorry!\n\nVoxa Support', 'Tap Restore.', 'Priya')).toBe(
+      'Hi Priya,\n\nSorry!\n\nTap Restore.\n\nVoxa Support',
+    );
+    expect(withHelpAnswer('Hi,', 'Tap Restore.', null)).toBe('Hi,\n\nTap Restore.');
   });
 });

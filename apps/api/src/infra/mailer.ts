@@ -6,6 +6,8 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Files, base64-encoded. */
+  attachments?: { filename: string; content: string }[];
 }
 
 export interface Mailer {
@@ -17,7 +19,13 @@ export class ConsoleMailer implements Mailer {
   constructor(private readonly logger: Logger) {}
   async send(message: EmailMessage): Promise<void> {
     this.logger.info(
-      { email: { to: message.to, subject: message.subject } },
+      {
+        email: {
+          to: message.to,
+          subject: message.subject,
+          attachments: message.attachments?.map((a) => `${a.filename} (${a.content.length} b64)`),
+        },
+      },
       `\n${message.text}\n`,
     );
   }
@@ -42,6 +50,17 @@ export class ResendMailer implements Mailer {
 export function createMailer(env: Env, logger: Logger): Mailer {
   if (env.EMAIL_PROVIDER === 'resend') return new ResendMailer(env.RESEND_API_KEY!, env.EMAIL_FROM);
   return new ConsoleMailer(logger);
+}
+
+export function dataExportEmail(to: string, filename: string, json: string): EmailMessage {
+  const text = `Here is a copy of everything Voxa holds about your account, attached as ${filename}.\n\nIt's a JSON file: any text editor can open it. If you didn't ask for this, sign in to Voxa and contact us from Help and support.`;
+  return {
+    to,
+    subject: 'Your Voxa data',
+    text,
+    html: `<div style="font-family:Inter,Arial,sans-serif;color:#12142B;max-width:480px"><p style="font-size:15px">${text.replace(/\n\n/g, '</p><p style="font-size:15px">')}</p></div>`,
+    attachments: [{ filename, content: Buffer.from(json, 'utf8').toString('base64') }],
+  };
 }
 
 export function otpEmail(to: string, code: string, minutes: number): EmailMessage {

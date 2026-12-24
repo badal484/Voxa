@@ -60,7 +60,8 @@ Before launch:
 - **Data shared with third parties:** No (service providers are excluded).
 - **Data collected:** Yes.
 - **Encrypted in transit:** Yes (HTTPS and secure WebRTC).
-- **Users can request deletion:** Yes, in the app (Profile → Delete account), with a 30-day grace period. Add the web deletion link Play requires.
+- **Users can request deletion:** Yes, in the app (Profile → Delete account), with a 30-day grace period; a daily job then deletes the account and everything linked to it, including the RevenueCat record. Add the web deletion link Play requires.
+- **Users can get a copy of their data:** Yes, in the app (Profile → Email me a copy of my data), sent as a JSON file to the account's email. Internal team notes and audit records come with a formal request to support.
 
 | Play category       | Data type                                            | Collected | Ephemeral                       | Required                | Purpose                               |
 | ------------------- | ---------------------------------------------------- | --------- | ------------------------------- | ----------------------- | ------------------------------------- |

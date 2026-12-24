@@ -345,15 +345,15 @@ erDiagram
 
 BullMQ queues on Redis, processed by the `worker` process.
 
-| Queue         | Jobs                                             | Retry policy                                                  |
-| ------------- | ------------------------------------------------ | ------------------------------------------------------------- |
-| `email`       | OTP, receipts, weekly letter                     | 5 tries, exponential backoff                                  |
-| `feedback`    | analyse session transcript → corrections         | 3 tries; dead-letter for review                               |
-| `learning`    | update mastery, re-plan, schedule reviews        | 5 tries                                                       |
-| `campaigns`   | admin campaign sends, 200 per batch              | 3 tries; re-checks status per batch                           |
-| `journeys`    | hourly journey run (cron, minute 3)              | repeatable; at most one optional message per learner per hour |
-| `privacy`     | data export, account deletion after grace period | 10 tries, alert on failure                                    |
-| `maintenance` | expire OTPs, prune tokens, close idle text chats | cron-style repeatable jobs                                    |
+| Queue         | Jobs                                                                                                                         | Retry policy                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `email`       | OTP, receipts, weekly letter                                                                                                 | 5 tries, exponential backoff                                            |
+| `feedback`    | analyse session transcript → corrections                                                                                     | 3 tries; dead-letter for review                                         |
+| `learning`    | update mastery, re-plan, schedule reviews                                                                                    | 5 tries                                                                 |
+| `campaigns`   | admin campaign sends, 200 per batch                                                                                          | 3 tries; re-checks status per batch                                     |
+| `journeys`    | hourly journey run (cron, minute 3)                                                                                          | repeatable; at most one optional message per learner per hour           |
+| `privacy`     | (planned) large exports; today exports are emailed at once and deletion runs on `maintenance`                                | 10 tries, alert on failure                                              |
+| `maintenance` | expire OTPs, prune tokens, close idle text chats; daily: delete accounts past the 30-day grace (and their RevenueCat record) | cron-style repeatable jobs; a RevenueCat failure waits for the next run |
 
 Jobs are idempotent (safe to run twice) and carry the request id that caused them, so logs connect end to end.
 
