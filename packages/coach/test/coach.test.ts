@@ -16,6 +16,7 @@ const context: AgentContext = {
     correctionStyle: 'gentle',
     teenMode: false,
     childMode: false,
+    coach: 'maya',
   },
   recentCorrections: [],
   focusSkills: [],
@@ -55,5 +56,16 @@ describe('coach prompt', () => {
     expect(child).toContain('child under 13');
     expect(child).toContain('Never ask for their full name, school, address');
     expect(child).not.toContain('teenager');
+  });
+
+  it('plays the coach the learner chose', () => {
+    const brief = sessionBrief(
+      { ...context, learner: { ...context.learner, coach: 'arjun' } },
+      scenario,
+    );
+    expect(brief).toContain('You are Arjun.');
+    expect(brief).toContain('Scenario: Meet Arjun.');
+    expect(brief).not.toContain('Maya');
+    expect(sessionBrief(context, scenario)).toContain('You are Maya.');
   });
 });

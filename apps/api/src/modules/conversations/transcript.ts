@@ -6,11 +6,13 @@ const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 export function transcriptStats(turns: StoredTurn[], durationSeconds: number | null): SessionStats {
   const learner = turns.filter((t) => t.role === 'learner' && t.text.trim());
   const learnerWords = learner.reduce((sum, t) => sum + words(t.text), 0);
+  const allWords = turns.reduce((sum, t) => sum + words(t.text), 0);
   const minutes = durationSeconds ? durationSeconds / 60 : 0;
   return {
     learnerTurns: learner.length,
     learnerWords,
     wordsPerMinute: minutes >= 0.5 ? Math.round(learnerWords / minutes) : null,
+    talkShare: allWords > 0 ? Math.round((learnerWords / allWords) * 100) : null,
   };
 }
 

@@ -1,3 +1,12 @@
+import { WordSheet } from '../features/words/WordSheet';
+import { ScenarioDetailScreen } from '../features/scenario/ScenarioDetailScreen';
+import { SearchScreen } from '../features/search/SearchScreen';
+import { ChooseCoachScreen } from '../features/coach/ChooseCoachScreen';
+import { CoachScreen } from '../features/onboarding/CoachScreen';
+import { PurchaseSuccessScreen } from '../features/subscription/PurchaseSuccessScreen';
+import { SubscriptionScreen } from '../features/subscription/SubscriptionScreen';
+import { CelebrateScreen } from '../features/celebrate/CelebrateScreen';
+import { StreakEventScreen } from '../features/streak/StreakEventScreen';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AssessmentResultScreen } from '../features/assessment/AssessmentResultScreen';
 import { PlacementIntroScreen } from '../features/assessment/PlacementIntroScreen';
@@ -39,6 +48,7 @@ function OnboardingStack({ signedIn }: { signedIn: boolean }) {
       <Onboarding.Screen name="Age" component={AgeScreen} />
       <Onboarding.Screen name="Goal" component={GoalScreen} />
       <Onboarding.Screen name="DailyGoal" component={DailyGoalScreen} />
+      <Onboarding.Screen name="Coach" component={CoachScreen} />
       {!signedIn && <Onboarding.Screen name="Email" component={EmailScreen} />}
       {!signedIn && <Onboarding.Screen name="Code" component={CodeScreen} />}
     </Onboarding.Navigator>
@@ -77,6 +87,42 @@ export function RootNavigator() {
               animation: 'slide_from_bottom',
               gestureEnabled: false,
             }}
+          />
+          <Root.Screen
+            name="PurchaseSuccess"
+            component={PurchaseSuccessScreen}
+            options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+          />
+          <Root.Screen
+            name="Word"
+            component={WordSheet}
+            options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1] }}
+          />
+          <Root.Screen
+            name="ScenarioDetail"
+            component={ScenarioDetailScreen}
+            options={{ animation: 'slide_from_bottom' }}
+          />
+          <Root.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
+          <Root.Screen
+            name="ChooseCoach"
+            component={ChooseCoachScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="Subscription"
+            component={SubscriptionScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="Celebrate"
+            component={CelebrateScreen}
+            options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+          />
+          <Root.Screen
+            name="StreakEvent"
+            component={StreakEventScreen}
+            options={{ presentation: 'fullScreenModal', animation: 'fade' }}
           />
           <Root.Screen
             name="Feedback"

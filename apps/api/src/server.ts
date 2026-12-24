@@ -11,6 +11,7 @@ import { createLogger } from './lib/logger.js';
 import { ClaudeAnswerScorer } from './modules/assessments/scorer.js';
 import { ClaudeTextCoach } from './modules/conversations/text-coach.js';
 import { ClaudeSupportDrafter } from './modules/support/drafter.js';
+import { ClaudeWordLookup } from './modules/words/lookup.js';
 import { createPushSender } from './modules/notifications/push.js';
 
 const env = loadEnv();
@@ -54,6 +55,11 @@ const deps: Deps = {
   supportDrafter: new ClaudeSupportDrafter(new Anthropic({ timeout: 60_000, maxRetries: 1 }), {
     model: env.SUPPORT_DRAFT_MODEL,
     effort: env.SUPPORT_DRAFT_EFFORT,
+    logger,
+  }),
+  wordLookup: new ClaudeWordLookup(new Anthropic({ timeout: 30_000, maxRetries: 1 }), {
+    model: env.WORD_LOOKUP_MODEL,
+    effort: env.WORD_LOOKUP_EFFORT,
     logger,
   }),
   now: () => new Date(),

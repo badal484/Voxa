@@ -107,6 +107,8 @@ export const conversationDetailSchema = conversationSummarySchema.extend({
       learnerTurns: z.number().int(),
       learnerWords: z.number().int(),
       wordsPerMinute: z.number().nullable(),
+      /** The learner's share of all words spoken, 0–100. */
+      talkShare: z.number().int().nullable(),
     })
     .nullable(),
 });
@@ -127,6 +129,8 @@ export const agentContextSchema = z.object({
     correctionStyle: z.string(),
     teenMode: z.boolean(),
     childMode: z.boolean(),
+    /** The coach the learner chose (name, manner and voice). */
+    coach: z.enum(['maya', 'arjun', 'grace']).default('maya'),
   }),
   /** Mistakes from recent sessions the coach can gently recycle. */
   recentCorrections: z.array(z.object({ original: z.string(), corrected: z.string() })),

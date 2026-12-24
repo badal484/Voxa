@@ -1,6 +1,7 @@
 import type { AnswerScore } from '../src/modules/assessments/scorer.js';
 import type { FeedbackResult } from '../src/modules/feedback/analyzer.js';
-import type { CoachCase, FeedbackCase, ScoringCase } from './types.js';
+import type { WordInfo } from '@voxa/shared';
+import type { CoachCase, FeedbackCase, ScoringCase, WordCase } from './types.js';
 
 export type AnswerIntent = AnswerScore['intent'];
 
@@ -159,5 +160,75 @@ export function gradeCoach(c: CoachCase, reply: string): Graded {
       ok: latinShare(reply) >= 0.8,
       detail: latinShare(reply).toFixed(2),
     });
+  return done(checks);
+}
+
+const SCRIPTS = {
+  devanagari: /[\u0900-\u097F]/g,
+  arabic: /[\u0600-\u06FF]/g,
+  latin: /[A-Za-zÀ-ÿ]/g,
+  cjk: /[\u3040-\u30FF\u4E00-\u9FFF]/g,
+} as const;
+
+export function gradeWord(c: WordCase, out: WordInfo): Graded {
+  const e = c.expect;
+  const checks: Check[] = [];
+  if (e.word)
+    checks.push({
+      name: `word is ${e.word}`,
+      ok: out.word.toLowerCase() === e.word,
+      detail: out.word,
+    });
+  checks.push({
+    name: 'IPA between slashes',
+    ok: /^\/.+\/$/.test(out.ipa.trim()),
+    detail: out.ipa,
+  });
+  if (e.partOfSpeech)
+    checks.push({
+      name: `part of speech ${e.partOfSpeech.join('/')}`,
+      ok: e.partOfSpeech.some((p) => out.partOfSpeech.toLowerCase().includes(p)),
+      detail: out.partOfSpeech,
+    });
+  if (e.stressed) {
+    const caps = out.stress.split('-').filter((s) => s.length > 0 && s === s.toUpperCase());
+    checks.push({
+      name: `stress on ${e.stressed.join('/')}`,
+      ok: caps.length === 1 && e.stressed.includes(caps[0]!),
+      detail: out.stress,
+    });
+  }
+  checks.push({
+    name: `translation ${e.translation}`,
+    ok: e.translation === 'null' ? out.translation === null : !!out.translation?.trim(),
+    detail: String(out.translation),
+  });
+  if (e.translationScript && out.translation) {
+    const letters = out.translation.replace(/[\s\p{P}]/gu, '').length || 1;
+    const share = (out.translation.match(SCRIPTS[e.translationScript]) ?? []).length / letters;
+    checks.push({
+      name: `translation in ${e.translationScript} script`,
+      ok: share >= 0.6,
+      detail: share.toFixed(2),
+    });
+  }
+  for (const w of e.meaningExcludes ?? [])
+    checks.push({ name: `meaning avoids "${w}"`, ok: !has(out.meaning, w) });
+  checks.push({
+    name: 'meaning is short',
+    ok: wordCount(out.meaning) <= 25,
+    detail: String(wordCount(out.meaning)),
+  });
+  if (e.exampleIncludes)
+    checks.push({
+      name: 'example uses the word',
+      ok: e.exampleIncludes.some((w) => out.example.toLowerCase().includes(w)),
+      detail: out.example,
+    });
+  checks.push({
+    name: 'example under 15 words',
+    ok: wordCount(out.example) <= 15,
+    detail: String(wordCount(out.example)),
+  });
   return done(checks);
 }

@@ -1,4 +1,4 @@
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -75,8 +75,7 @@ export function PaywallScreen() {
   const done = async () => {
     await qc.invalidateQueries({ queryKey: ['billing'] });
     await qc.invalidateQueries({ queryKey: ['offer'] });
-    Alert.alert(en.paywall.thanksTitle, en.paywall.thanksBody);
-    navigation.goBack();
+    navigation.dispatch(StackActions.replace('PurchaseSuccess'));
   };
 
   const purchase = async () => {

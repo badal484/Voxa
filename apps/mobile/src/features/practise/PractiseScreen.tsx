@@ -49,6 +49,7 @@ export function ScenarioCard({ scenario, onPress }: { scenario: Scenario; onPres
 
 export function PractiseScreen() {
   const navigation = useNavigation();
+  const { colors } = useTheme();
   const goal = useSession((s) => s.me?.profile.goal) as Goal | null | undefined;
   const all = scenariosForGoal(goal);
   const forYou = all.filter(
@@ -58,11 +59,31 @@ export function PractiseScreen() {
   const history = useQuery({ queryKey: ['conversations'], queryFn: api.conversations });
   const recent = (history.data?.items ?? []).filter((c) => c.status === 'completed').slice(0, 5);
 
-  const open = (scenarioId: string) => navigation.navigate('Conversation', { scenarioId });
+  const open = (scenarioId: string) => navigation.navigate('ScenarioDetail', { scenarioId });
 
   return (
     <Screen edges={['top']}>
-      <Text variant="h1">{en.practise.title}</Text>
+      <View style={styles.header}>
+        <Text variant="h1">{en.practise.title}</Text>
+        <Pressable
+          accessibilityRole="search"
+          accessibilityLabel={en.search.open}
+          onPress={() => navigation.navigate('Search')}
+          hitSlop={12}
+          testID="practise-search"
+        >
+          <Svg
+            width={24}
+            height={24}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={colors.text}
+            strokeWidth={2}
+          >
+            <Path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" strokeLinecap="round" />
+          </Svg>
+        </Pressable>
+      </View>
       <Text tone="muted">{en.practise.subtitle}</Text>
       {forYou.length > 0 ? (
         <>
@@ -110,6 +131,7 @@ export function PractiseScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

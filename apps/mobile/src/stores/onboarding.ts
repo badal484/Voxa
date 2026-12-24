@@ -1,4 +1,4 @@
-import type { AgeBand, Goal, UpdateProfileBody } from '@voxa/shared';
+import type { AgeBand, Coach, Goal, UpdateProfileBody } from '@voxa/shared';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { zustandStorage } from '../services/storage/mmkv';
@@ -11,6 +11,7 @@ interface OnboardingState {
   goal: Goal | null;
   jobTitle: string;
   dailyMinutes: DailyMinutes | null;
+  coach: Coach;
   set: (patch: Partial<Omit<OnboardingState, 'set' | 'reset'>>) => void;
   reset: () => void;
 }
@@ -21,6 +22,7 @@ const initial = {
   goal: null,
   jobTitle: '',
   dailyMinutes: null,
+  coach: 'maya' as Coach,
 };
 
 /** Answers are kept on the device until sign-in, so nothing is lost if the app closes mid-way. */
@@ -51,6 +53,7 @@ export function onboardingPayload(
     ageBand: s.ageBand,
     goal: s.goal,
     dailyMinutes: s.dailyMinutes,
+    coach: s.coach ?? 'maya',
     ...(s.jobTitle.trim() ? { jobTitle: s.jobTitle.trim() } : {}),
     ...(timezone ? { timezone } : {}),
     completeOnboarding: true,

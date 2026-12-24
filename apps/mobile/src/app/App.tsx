@@ -34,6 +34,7 @@ const linking: LinkingOptions<RootStackParams> = {
       Paywall: 'paywall',
       Inbox: 'inbox',
       SupportRequests: 'support',
+      Subscription: 'subscription',
     },
   },
 };

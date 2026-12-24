@@ -20,6 +20,12 @@ export const PLAN_LIMITS: Record<Plan, { dailyTalkMinutes: number }> = {
   premium: { dailyTalkMinutes: 60 },
 };
 
+/** Streak freezes a month: each covers one missed day so the streak survives. */
+/** A freeze only protects a streak of at least this many days. */
+export const MIN_STREAK_TO_FREEZE = 2;
+
+export const STREAK_FREEZES_PER_MONTH: Record<Plan, number> = { free: 1, pro: 2, premium: 2 };
+
 export const ENTITLEMENT_STATUSES = [
   'none', // free plan
   'trial',
@@ -47,6 +53,20 @@ export const entitlementSchema = z.object({
   }),
 });
 export type Entitlement = z.infer<typeof entitlementSchema>;
+
+/** Why a learner is thinking of cancelling (asked once, optional). */
+export const CANCEL_REASONS = [
+  'too_expensive',
+  'not_using',
+  'other_app',
+  'reached_goal',
+  'not_working',
+  'other',
+] as const;
+export const cancelFeedbackBodySchema = z
+  .object({ reason: z.enum(CANCEL_REASONS), note: z.string().trim().max(500).optional() })
+  .strict();
+export type CancelFeedbackBody = z.infer<typeof cancelFeedbackBodySchema>;
 
 export const redeemCodeBodySchema = z.object({ code: z.string().trim().min(3).max(40) }).strict();
 export type RedeemCodeBody = z.infer<typeof redeemCodeBodySchema>;

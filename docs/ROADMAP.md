@@ -70,6 +70,13 @@ See [ADR 0007](adr/0007-hardening-and-launch.md).
 - ✅ Privacy: learners email themselves a copy of all their data; accounts are deleted for good once the 30-day grace period ends (daily job, RevenueCat copy included)
 - ✅ App review account: a fixed sign-in code for one email while the app is in review ([STORE_LISTING.md](launch/STORE_LISTING.md#app-review-notes-apple))
 - ✅ Offer notices held back by quiet hours are sent the next morning
+- ✅ Streak freezes (1 a month on Free, 2 on Pro and Premium, used automatically) and a welcome-back screen after a streak ends ([ADR 0010](adr/0010-learner-moments.md))
+- ✅ Session summary (streak, how much you talked, "Review fixes") and streak milestone celebrations with an optional share
+- ✅ Purchase success with what the plan really includes; payment-problem screen with store links; manage and cancel (an optional reason, never hidden)
+- ✅ Scenario detail (task, phrases to try, who you'll talk with) and one search for conversations, notebook and help
+- ✅ Tap a word: pronunciation, stress, meaning, translation and example, cached per word; save it to the notebook
+- ✅ Choose your coach (Maya, Arjun, Grace): own name, manner and voice in calls, text chat and the app
+- ⬜ Hear a coach's voice before choosing; "Say it" for a word (needs audio samples or on-device speech)
 - ⬜ Voice load test with simulated learners (client not built)
 - ⬜ Launch blockers that need a person: legal advice on children's data, crash reporting, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
 - ⬜ Soft launch in 1–2 countries, then staged rollout

@@ -6,13 +6,14 @@ import {
   learnerProfiles,
   notebookCards,
   offers,
+  streakFreezes,
   subscriptions,
   supportMessages,
   supportTickets,
   userOffers,
   users,
 } from '../../db/schema.js';
-import { localDay, streakDays } from '../../lib/days.js';
+import { localDay, streakWithFreezes } from '../../lib/days.js';
 import { safeTimeZone } from '../billing/billing.service.js';
 import type { NotificationsService, NotifyRequest } from './notifications.service.js';
 
@@ -355,6 +356,11 @@ export class JourneyRunner {
     const replies = teamMessages.filter((m) => !seen.has(m.number) && seen.add(m.number));
 
     const practiceTimes = recent.map((r) => r.createdAt);
+    // Days a freeze covered keep the streak alive here too (the app applies freezes).
+    const frozen = await db
+      .select({ day: streakFreezes.day })
+      .from(streakFreezes)
+      .where(eq(streakFreezes.userId, u.id));
     const lastPracticeAt = last?.at ?? null;
     const starts = recent
       .filter((r) => r.startedAt && r.startedAt.getTime() > at.getTime() - 14 * DAY_MS)
@@ -374,7 +380,11 @@ export class JourneyRunner {
       lastPracticeAt,
       lastPracticeDate: lastPracticeAt ? localDay(lastPracticeAt, tz) : null,
       practisedToday: practiceTimes.some((t) => localDay(t, tz) === today),
-      streak: streakDays(practiceTimes, at, tz),
+      streak: streakWithFreezes(
+        new Set(practiceTimes.map((t) => localDay(t, tz))),
+        new Set(frozen.map((f) => f.day)),
+        localDay(at, tz),
+      ),
       reviewsDue: due?.n ?? 0,
       focus: null,
       lastAssessment: assessment?.completedAt

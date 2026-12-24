@@ -19,11 +19,11 @@ export const CLOSING_LINE =
 export const BEGINNER_CLOSING_LINE =
   "Thank you, that was really brave! We'll start from the very beginning, together, step by step. Your plan is ready on your screen.";
 
-export function openingLine(a: Assessment, name: string | null): string {
+export function openingLine(a: Assessment, name: string | null, coach = 'Maya'): string {
   const hi = name ? `Hi ${name}! ` : 'Hi! ';
   return a.kind === 'checkin'
     ? `${name ? `Welcome back, ${name}! ` : 'Welcome back! '}Time for your quick check-in: a few questions so we can see how much you've improved. Ready? ${a.item.prompt}`
-    : `${hi}I'm Maya. This is a short, relaxed chat so I can find the right level for you. There are no wrong answers, just do your best. ${a.item.prompt}`;
+    : `${hi}I'm ${coach}. This is a short, relaxed chat so I can find the right level for you. There are no wrong answers, just do your best. ${a.item.prompt}`;
 }
 
 /** Everything the learner said since the coach last spoke: their answer to the current question. */

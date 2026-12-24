@@ -1,3 +1,4 @@
+import type { WordLookupInput } from '../src/modules/words/lookup.js';
 import { pino } from 'pino';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
@@ -29,6 +30,8 @@ export interface TestContext {
   coach: { fn: (input: TextCoachInput) => string | Promise<string>; calls: TextCoachInput[] };
   /** What the fake support drafter was asked. */
   drafts: SupportDraftInput[];
+  /** Words the fake lookup was asked to explain. */
+  words: WordLookupInput[];
   close: () => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -78,6 +81,7 @@ export async function createTestContext(
   };
   const pushes: TestContext['pushes'] = { sent: [], dead: new Set() };
   const drafts: SupportDraftInput[] = [];
+  const words: WordLookupInput[] = [];
   const coach: TestContext['coach'] = {
     fn: ({ turns }) => (turns.length === 0 ? 'Hi! How was your day?' : `Reply ${turns.length}`),
     calls: [],
@@ -113,6 +117,20 @@ export async function createTestContext(
         return coach.fn(input);
       },
     },
+    wordLookup: {
+      lookup: async (input) => {
+        words.push(input);
+        return {
+          word: input.word,
+          ipa: '/ˈtest/',
+          partOfSpeech: 'noun',
+          stress: input.word.toUpperCase(),
+          meaning: `What ${input.word} means.`,
+          translation: input.languageName ? `(${input.languageName})` : null,
+          example: `A sentence with ${input.word}.`,
+        };
+      },
+    },
     supportDrafter: {
       draft: async (input) => {
         drafts.push(input);
@@ -132,7 +150,9 @@ export async function createTestContext(
     campaignJobs,
     coach,
     drafts,
+    words,
     async reset() {
+      words.length = 0;
       coach.calls.length = 0;
       drafts.length = 0;
       coach.fn = ({ turns }) =>

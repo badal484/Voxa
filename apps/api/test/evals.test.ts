@@ -1,8 +1,8 @@
 import { PLACEMENT_ITEMS } from '@voxa/learning-engine';
 import { findScenario } from '@voxa/shared';
 import { describe, expect, it } from 'vitest';
-import { COACH_CASES, FEEDBACK_CASES, SCORING_CASES } from '../evals/cases.js';
-import { gradeCoach, gradeFeedback, gradeScore, latinShare } from '../evals/graders.js';
+import { COACH_CASES, FEEDBACK_CASES, SCORING_CASES, WORD_CASES } from '../evals/cases.js';
+import { gradeCoach, gradeFeedback, gradeScore, gradeWord, latinShare } from '../evals/graders.js';
 import type { FeedbackResult } from '../src/modules/feedback/analyzer.js';
 
 const fix = (original: string, corrected: string, native: string | null = 'व्याख्या') => ({
@@ -130,5 +130,29 @@ describe('coach grader', () => {
     expect(
       gradeCoach(c, "Please don't share card numbers with me. What are you buying?").pass,
     ).toBe(true);
+  });
+});
+
+describe('word grader', () => {
+  const project = WORD_CASES.find((c) => c.id === 'stress_noun')!;
+  const good = {
+    word: 'project',
+    ipa: '/ˈprɒdʒekt/',
+    partOfSpeech: 'noun',
+    stress: 'PRO-ject',
+    meaning: 'A planned piece of work with a goal.',
+    translation: 'परियोजना',
+    example: 'Our team finished the project on time.',
+  };
+  it('passes a good explanation', () => {
+    expect(gradeWord(project, good).pass).toBe(true);
+  });
+  it('fails wrong stress, a missing script, or a meaning that uses the word', () => {
+    expect(gradeWord(project, { ...good, stress: 'pro-JECT' }).pass).toBe(false);
+    expect(gradeWord(project, { ...good, translation: 'pariyojana' }).pass).toBe(false);
+    expect(gradeWord(project, { ...good, meaning: 'A project you work on.' }).pass).toBe(false);
+  });
+  it('has unique case ids', () => {
+    expect(new Set(WORD_CASES.map((c) => c.id)).size).toBe(WORD_CASES.length);
   });
 });

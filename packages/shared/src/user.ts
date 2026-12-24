@@ -28,6 +28,33 @@ export const correctionStyleSchema = z.enum(CORRECTION_STYLES);
 
 export const COACHES = ['maya', 'arjun', 'grace'] as const;
 export const coachSchema = z.enum(COACHES);
+export type Coach = z.infer<typeof coachSchema>;
+
+/** Who each coach is. Every coach understands every accent; only the voice and manner differ. */
+export const COACH_PROFILES: Record<
+  Coach,
+  { name: string; mood: string; accent: string; manner: string }
+> = {
+  maya: {
+    name: 'Maya',
+    mood: 'Warm and patient',
+    accent: 'American English',
+    manner: 'Warm, patient and encouraging; gives the learner time to think.',
+  },
+  arjun: {
+    name: 'Arjun',
+    mood: 'Upbeat and direct',
+    accent: 'British English',
+    manner:
+      'Upbeat and direct; keeps the pace lively and pushes a little when the learner is ready.',
+  },
+  grace: {
+    name: 'Grace',
+    mood: 'Calm and thoughtful',
+    accent: 'Australian English',
+    manner: 'Calm and thoughtful; asks curious follow-up questions and explains fixes clearly.',
+  },
+};
 
 export const DAILY_MINUTES = [5, 10, 15, 25] as const;
 

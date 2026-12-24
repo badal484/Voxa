@@ -7,6 +7,7 @@ import type { EmailMessage } from './infra/mailer.js';
 import type { AnswerScorer } from './modules/assessments/scorer.js';
 import type { TextCoach } from './modules/conversations/text-coach.js';
 import type { SupportDrafter } from './modules/support/drafter.js';
+import type { WordLookup } from './modules/words/lookup.js';
 import type { PushSender } from './modules/notifications/push.js';
 
 /** Everything a request handler may need. Built once in server.ts, replaced with fakes in tests. */
@@ -30,5 +31,6 @@ export interface Deps {
   textCoach: TextCoach;
   /** Suggests support replies for the team to edit (Claude in production, a fake in tests). */
   supportDrafter: SupportDrafter;
+  wordLookup: WordLookup;
   now: () => Date;
 }

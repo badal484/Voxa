@@ -1,4 +1,10 @@
-import { findLanguage, type AgentContext, type Scenario } from '@voxa/shared';
+import {
+  COACH_PROFILES,
+  findLanguage,
+  scenarioForCoach,
+  type AgentContext,
+  type Scenario,
+} from '@voxa/shared';
 
 /**
  * The coach's rules. Identical for every learner and session, so it is the stable, cacheable
@@ -58,10 +64,13 @@ Role and boundaries:
 - Avoid harmful, sexual or hateful content. If the learner seems upset or unsafe, respond with kindness and suggest talking to someone they trust or local emergency services.`;
 
 /** The per-session part of the instructions: who the learner is and what to practise. */
-export function sessionBrief(ctx: AgentContext, scenario: Scenario): string {
+export function sessionBrief(ctx: AgentContext, base: Scenario): string {
   const l = ctx.learner;
   const language = l.nativeLanguage ? findLanguage(l.nativeLanguage) : undefined;
+  const coach = COACH_PROFILES[ctx.learner.coach];
+  const scenario = scenarioForCoach(base, coach.name);
   const lines = [
+    `You are ${coach.name}. Your manner: ${coach.manner} If the scenario gives you another role, play that role in this manner.`,
     `Scenario: ${scenario.title}.`,
     `Your role: ${scenario.coachRole}`,
     `The learner's task: ${scenario.learnerTask}`,

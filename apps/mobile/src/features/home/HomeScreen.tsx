@@ -1,5 +1,7 @@
+import { hasSeen, markSeen } from '../../services/storage/seen';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { findScenario, type TodayPlan } from '@voxa/shared';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -75,6 +77,15 @@ export function HomeScreen() {
     queryKey: ['today'],
     queryFn: api.today,
   });
+
+  // A saved or lost streak gets its own moment, once per event.
+  // `streak` can be missing from a plan cached by an older app version.
+  const event = plan?.streak?.event;
+  useEffect(() => {
+    if (!plan || !event || hasSeen(event.id)) return;
+    markSeen(event.id);
+    navigation.navigate('StreakEvent', { streak: plan.streak });
+  }, [event, navigation, plan]);
 
   const start = () => {
     if (!plan) return;

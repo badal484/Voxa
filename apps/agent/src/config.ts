@@ -13,6 +13,10 @@ const schema = z.object({
   LIVE_MAX_TOKENS: z.coerce.number().int().min(100).max(2000).default(350),
   CARTESIA_MODEL: z.string().min(1).default('sonic-3.6'),
   CARTESIA_VOICE_ID: z.string().optional(),
+  /** One voice per coach; each falls back to CARTESIA_VOICE_ID, then Cartesia's default. */
+  CARTESIA_VOICE_ID_MAYA: z.string().optional(),
+  CARTESIA_VOICE_ID_ARJUN: z.string().optional(),
+  CARTESIA_VOICE_ID_GRACE: z.string().optional(),
 });
 
 export type AgentConfig = z.infer<typeof schema>;
@@ -26,4 +30,17 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AgentConfig
     throw new Error(`Invalid agent configuration:\n${lines}`);
   }
   return result.data;
+}
+
+/** The Cartesia voice for the learner's coach. */
+export function voiceFor(
+  config: AgentConfig,
+  coach: 'maya' | 'arjun' | 'grace',
+): string | undefined {
+  const own = {
+    maya: config.CARTESIA_VOICE_ID_MAYA,
+    arjun: config.CARTESIA_VOICE_ID_ARJUN,
+    grace: config.CARTESIA_VOICE_ID_GRACE,
+  }[coach];
+  return own || config.CARTESIA_VOICE_ID || undefined;
 }

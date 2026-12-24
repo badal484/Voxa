@@ -50,6 +50,27 @@
       "when": 1798080406059,
       "tag": "0006_support",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798084188934,
+      "tag": "0007_streak_freezes",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798084552683,
+      "tag": "0008_cancel_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798085088519,
+      "tag": "0009_word_lookups",
+      "breakpoints": true
     }
   ]
 }

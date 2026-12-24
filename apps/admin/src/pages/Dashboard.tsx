@@ -13,8 +13,19 @@ interface DashboardData {
   subscriptions: { trials: number; paying: number; billingIssues: number; newPaidToday: number };
   webhooks: { failedToday: number; lastAt: string | null };
   notifications: { sentToday: number; openedToday: number };
+  /** Last 30 days, most common first. */
+  cancelReasons?: { reason: string; count: number }[];
   at: string;
 }
+
+const CANCEL_LABELS: Record<string, string> = {
+  too_expensive: 'Too expensive',
+  not_using: 'Not using it enough',
+  other_app: 'Using another app',
+  reached_goal: 'Reached my goal',
+  not_working: "Something isn't working",
+  other: 'Other',
+};
 
 export function Dashboard() {
   const q = useQuery({
@@ -81,6 +92,18 @@ export function Dashboard() {
                 Some store webhooks failed today. Check the API logs for the event ids; RevenueCat
                 retries automatically.
               </p>
+            </Card>
+          )}
+          {d.cancelReasons && d.cancelReasons.length > 0 && (
+            <Card title="Why learners cancel (30 days)">
+              <ul className="space-y-1 text-sm">
+                {d.cancelReasons.map((r) => (
+                  <li key={r.reason} className="flex justify-between gap-4">
+                    <span>{CANCEL_LABELS[r.reason] ?? r.reason}</span>
+                    <span className="tabular-nums text-ink-soft">{r.count}</span>
+                  </li>
+                ))}
+              </ul>
             </Card>
           )}
         </div>

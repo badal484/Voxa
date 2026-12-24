@@ -9,6 +9,7 @@ import {
   type ConversationSummary,
   type CreateConversationResponse,
   type TextConversation,
+  coachSchema,
 } from '@voxa/shared';
 import { and, asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { Deps } from '../../container.js';
@@ -354,7 +355,7 @@ export class ConversationsService {
       ...toSummary(s),
       praise: s.praise,
       transcript: s.transcript ?? [],
-      stats: s.stats ?? null,
+      stats: s.stats ? { ...s.stats, talkShare: s.stats.talkShare ?? null } : null,
       corrections: fixes.map((c) => ({
         id: c.id,
         position: c.position,
@@ -420,6 +421,7 @@ export class ConversationsService {
         correctionStyle: profile?.correctionStyle ?? 'balanced',
         teenMode: isMinor(profile?.ageBand),
         childMode: isChild(profile?.ageBand),
+        coach: coachSchema.catch('maya').parse(profile?.coach),
       },
       recentCorrections: recent,
       focusSkills: extras.focusSkills,

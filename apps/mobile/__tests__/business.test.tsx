@@ -28,9 +28,11 @@ jest.mock('react-native-safe-area-context', () => {
 
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+const mockDispatch = jest.fn();
 let mockParams: object | undefined;
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
+  ...jest.requireActual('@react-navigation/native'),
+  useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack, dispatch: mockDispatch }),
   useRoute: () => ({ params: mockParams }),
 }));
 
@@ -68,6 +70,7 @@ beforeEach(() => {
   jest.restoreAllMocks();
   mockNavigate.mockReset();
   mockGoBack.mockReset();
+  mockDispatch.mockReset();
   mockParams = undefined;
   useSession.setState({
     status: 'signedIn',
@@ -170,7 +173,15 @@ describe('Paywall', () => {
     await fireEvent.press(await screen.findByText('Claim free access'));
     await waitFor(() => expect(claim).toHaveBeenCalledWith('uo1'));
     expect(shown).toHaveBeenCalledWith('uo1');
-    await waitFor(() => expect(mockGoBack).toHaveBeenCalled());
+    // Straight to what the plan now includes.
+    await waitFor(() =>
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'REPLACE',
+          payload: expect.objectContaining({ name: 'PurchaseSuccess' }),
+        }),
+      ),
+    );
   });
 });
 

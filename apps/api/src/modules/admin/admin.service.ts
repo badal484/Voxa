@@ -12,6 +12,7 @@ import type { z } from 'zod';
 import type { promoCodeBodySchema } from '@voxa/shared';
 import type { Deps } from '../../container.js';
 import {
+  cancelFeedback,
   adminAuditLog,
   adminSessions,
   adminUsers,
@@ -93,7 +94,21 @@ export class AdminService {
       })
       .from(notifications)
       .where(gte(notifications.createdAt, new Date(dayAgo)));
-    return { learners, practice, subscriptions: subs, webhooks, notifications: pushes, at: iso };
+    const cancelReasons = await db
+      .select({ reason: cancelFeedback.reason, count: sql<number>`count(*)::int` })
+      .from(cancelFeedback)
+      .where(gte(cancelFeedback.createdAt, new Date(at.getTime() - 30 * DAY_MS)))
+      .groupBy(cancelFeedback.reason)
+      .orderBy(desc(sql`count(*)`));
+    return {
+      learners,
+      practice,
+      subscriptions: subs,
+      webhooks,
+      notifications: pushes,
+      cancelReasons,
+      at: iso,
+    };
   }
 
   // ─── Users ────────────────────────────────────────────────────────────────

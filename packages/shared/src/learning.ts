@@ -82,6 +82,32 @@ export const assessmentAnswerResponseSchema = z.object({
 });
 export type AssessmentAnswerResponse = z.infer<typeof assessmentAnswerResponseSchema>;
 
+// ---- Streak ----
+
+/** Something to tell the learner once (the app remembers the id). */
+export const streakEventSchema = z.discriminatedUnion('type', [
+  /** Freezes covered the last `days` missed days. */
+  z.object({ type: z.literal('frozen'), id: z.string(), days: z.number().int() }),
+  /** The streak ended: it was `previous` days; the learner was away `daysAway` days. */
+  z.object({
+    type: z.literal('lost'),
+    id: z.string(),
+    previous: z.number().int(),
+    daysAway: z.number().int(),
+  }),
+]);
+export type StreakEvent = z.infer<typeof streakEventSchema>;
+
+export const streakSchema = z.object({
+  days: z.number().int(),
+  best: z.number().int(),
+  practisedToday: z.boolean(),
+  freezesLeft: z.number().int(),
+  freezesPerMonth: z.number().int(),
+  event: streakEventSchema.nullable(),
+});
+export type Streak = z.infer<typeof streakSchema>;
+
 // ---- Today's plan ----
 
 export const todayPlanSchema = z.object({
@@ -95,6 +121,7 @@ export const todayPlanSchema = z.object({
   focus: z.array(z.object({ id: z.string(), title: z.string() })),
   reviewDue: z.number().int(),
   streakDays: z.number().int(),
+  streak: streakSchema,
   alternatives: z.array(z.string()),
 });
 export type TodayPlan = z.infer<typeof todayPlanSchema>;
@@ -147,6 +174,7 @@ export const progressSchema = z.object({
     words: z.number().int(),
   }),
   streakDays: z.number().int(),
+  streak: streakSchema,
   mistakesBeaten: z.number().int(),
   skillsMastered: z.number().int(),
   /** Average self-rated confidence (1–5) over the last sessions, and the one before that. */

@@ -1,3 +1,5 @@
+import { COACH_PROFILES } from '@voxa/shared';
+import { setCoachName } from '../i18n/en';
 import type { AuthResponse, Me } from '@voxa/shared';
 import { create } from 'zustand';
 import { api, apiClient, onSessionEnded } from '../services/api';
@@ -89,4 +91,10 @@ useSession.subscribe((s, prev) => {
   if (s.status === 'signedOut') {
     if (prev.status !== 'signedOut') cachedProfile.clear();
   } else if (s.me && s.me !== prev.me) cachedProfile.save(s.me);
+});
+
+// The copy names the learner's chosen coach.
+useSession.subscribe((state) => {
+  const coach = state.me?.profile.coach;
+  setCoachName(COACH_PROFILES[coach ?? 'maya'].name);
 });

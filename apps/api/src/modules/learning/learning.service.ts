@@ -21,10 +21,14 @@ import {
   cefrLevelSchema,
   findScenario,
   SCENARIOS,
+  STREAK_FREEZES_PER_MONTH,
   type CefrLevel,
   type Goal,
   type Memory,
   type Notebook,
+  type Plan,
+  type Streak,
+  type StreakEvent,
   type NotebookCard,
   type Progress,
   type TodayPlan,
@@ -40,10 +44,19 @@ import {
   learnerSkills,
   notebookCards,
   skillEvidence,
+  streakFreezes,
   type LearnerProfileRow,
   type NotebookCardRow,
 } from '../../db/schema.js';
-import { streakDays } from '../../lib/days.js';
+import {
+  bestStreak,
+  daysApart,
+  daysToFreeze,
+  localDay,
+  previousDay,
+  runEndingAt,
+  streakWithFreezes,
+} from '../../lib/days.js';
 import { AppError } from '../../lib/errors.js';
 import { newId } from '../../lib/ids.js';
 
@@ -81,7 +94,8 @@ export interface EvidenceInput {
 }
 
 export interface NewCardInput {
-  correctionId: string;
+  /** Null for words the learner saved themselves. */
+  correctionId: string | null;
   skillId: string | null;
   category: string;
   original: string;
@@ -96,7 +110,71 @@ export interface NewMemoryInput {
 }
 
 export class LearningService {
-  constructor(private readonly deps: Pick<Deps, 'db' | 'now'>) {}
+  constructor(
+    private readonly deps: Pick<Deps, 'db' | 'now'>,
+    /** The learner's plan, for how many streak freezes they get. Free when unknown. */
+    private readonly planOf: (userId: string) => Promise<Plan> = async () => 'free',
+  ) {}
+
+  /**
+   * The learner's streak. Uses freezes, when they have some left this month, to cover days missed
+   * since their last practice, so a busy day doesn't wipe out weeks of work.
+   */
+  async streak(userId: string, timeZone: string | null | undefined): Promise<Streak> {
+    const { db, now } = this.deps;
+    const [times, rows, plan] = await Promise.all([
+      this.practiceTimes(userId),
+      db
+        .select({ day: streakFreezes.day, month: streakFreezes.month })
+        .from(streakFreezes)
+        .where(eq(streakFreezes.userId, userId)),
+      this.planOf(userId),
+    ]);
+    const practised = new Set(times.map((t) => localDay(t, timeZone)));
+    const frozen = new Set(rows.map((r) => r.day));
+    const today = localDay(now(), timeZone);
+    const month = today.slice(0, 7);
+    const perMonth = STREAK_FREEZES_PER_MONTH[plan];
+    let used = rows.filter((r) => r.month === month).length;
+
+    const gap = daysToFreeze(practised, frozen, today, Math.max(0, perMonth - used));
+    if (gap.length) {
+      await db
+        .insert(streakFreezes)
+        .values(gap.map((day) => ({ id: newId(), userId, day, month })))
+        .onConflictDoNothing();
+      for (const d of gap) frozen.add(d);
+      used += gap.length;
+    }
+
+    const practisedToday = practised.has(today);
+    let event: StreakEvent | null = null;
+    const yesterday = previousDay(today);
+    if (!practisedToday && frozen.has(yesterday)) {
+      let days = 0;
+      for (let d = yesterday; frozen.has(d); d = previousDay(d)) days++;
+      event = { type: 'frozen', id: `frozen:${yesterday}`, days };
+    } else if (!practisedToday && !practised.has(yesterday)) {
+      const last = [...practised]
+        .filter((d) => d < today)
+        .sort()
+        .at(-1);
+      if (last) {
+        const previous = runEndingAt(last, practised, frozen);
+        const daysAway = daysApart(last, today);
+        if (previous >= 3 && daysAway >= 2)
+          event = { type: 'lost', id: `lost:${last}`, previous, daysAway };
+      }
+    }
+    return {
+      days: streakWithFreezes(practised, frozen, today),
+      best: bestStreak(practised, frozen),
+      practisedToday,
+      freezesLeft: Math.max(0, perMonth - used),
+      freezesPerMonth: perMonth,
+      event,
+    };
+  }
 
   private async profile(db: DbLike, userId: string) {
     const [p] = await db.select().from(learnerProfiles).where(eq(learnerProfiles.userId, userId));
@@ -325,11 +403,10 @@ export class LearningService {
   async today(userId: string): Promise<TodayPlan> {
     const { db, now } = this.deps;
     const at = now();
-    const [snapshot, profile, last, times, reviewDue, recent] = await Promise.all([
+    const [snapshot, profile, last, reviewDue, recent] = await Promise.all([
       this.snapshot(userId),
       this.profile(db, userId),
       this.lastAssessment(userId),
-      this.practiceTimes(userId),
       this.dueCount(userId),
       db
         .select({ scenarioId: conversationSessions.scenarioId, at: conversationSessions.createdAt })
@@ -343,6 +420,7 @@ export class LearningService {
         ),
     ]);
 
+    const streak = await this.streak(userId, profile?.timezone);
     const plan = planToday({
       learner: snapshot,
       scenarios: SCENARIOS,
@@ -368,7 +446,8 @@ export class LearningService {
       reason,
       focus: plan.focus.map((s) => ({ id: s.id, title: s.title })),
       reviewDue,
-      streakDays: streakDays(times, at, profile?.timezone),
+      streakDays: streak.days,
+      streak,
       alternatives: plan.alternatives,
     };
   }
@@ -378,7 +457,7 @@ export class LearningService {
   async progress(userId: string): Promise<Progress> {
     const { db, now } = this.deps;
     const at = now();
-    const [snapshot, profile, history, times, totalsRow, beatenRow, ratings] = await Promise.all([
+    const [snapshot, profile, history, totalsRow, beatenRow, ratings] = await Promise.all([
       this.snapshot(userId),
       this.profile(db, userId),
       db
@@ -386,7 +465,6 @@ export class LearningService {
         .from(assessments)
         .where(and(eq(assessments.userId, userId), eq(assessments.status, 'completed')))
         .orderBy(asc(assessments.completedAt)),
-      this.practiceTimes(userId),
       db
         .select({
           conversations: sql<number>`count(*)::int`,
@@ -442,6 +520,7 @@ export class LearningService {
         mastery: Math.round(state.mastery * 100) / 100,
       }));
 
+    const streak = await this.streak(userId, profile?.timezone);
     const totals = totalsRow[0] ?? { conversations: 0, seconds: 0, words: 0 };
     return {
       score: profile?.score ?? null,
@@ -460,7 +539,8 @@ export class LearningService {
         minutes: Math.round(totals.seconds / 60),
         words: totals.words,
       },
-      streakDays: streakDays(times, at, profile?.timezone),
+      streakDays: streak.days,
+      streak,
       mistakesBeaten: beatenRow[0]?.count ?? 0,
       skillsMastered: [...snapshot.skills.values()].filter((s) => s.masteredAt).length,
       confidence: { recent: avg(r.slice(0, 5)), earlier: avg(r.slice(5, 10)) },

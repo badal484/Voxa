@@ -15,8 +15,9 @@ import { z } from 'zod';
 import { ClaudeAnswerScorer } from '../src/modules/assessments/scorer.js';
 import { ClaudeTextCoach } from '../src/modules/conversations/text-coach.js';
 import { ClaudeFeedbackAnalyzer } from '../src/modules/feedback/claude-analyzer.js';
-import { COACH_CASES, FEEDBACK_CASES, SCORING_CASES } from './cases.js';
-import { gradeCoach, gradeFeedback, gradeScore, type Graded } from './graders.js';
+import { ClaudeWordLookup } from '../src/modules/words/lookup.js';
+import { COACH_CASES, FEEDBACK_CASES, SCORING_CASES, WORD_CASES } from './cases.js';
+import { gradeCoach, gradeFeedback, gradeScore, gradeWord, type Graded } from './graders.js';
 import { ClaudeJudge } from './judge.js';
 
 const effort = z.enum(['low', 'medium', 'high', 'xhigh', 'max']);
@@ -31,6 +32,8 @@ const config = z
     TEXT_COACH_EFFORT: effort.default('low'),
     LIVE_MODEL: z.string().default('claude-haiku-5-5'),
     LIVE_EFFORT: effort.default('low'),
+    WORD_LOOKUP_MODEL: z.string().default('claude-opus-5-6'),
+    WORD_LOOKUP_EFFORT: effort.default('low'),
     EVAL_JUDGE_MODEL: z.string().default('claude-opus-5-6'),
   })
   .parse(process.env);
@@ -95,6 +98,11 @@ const coaches = {
     thinking: 'off',
   }),
 };
+const words = new ClaudeWordLookup(client, {
+  model: config.WORD_LOOKUP_MODEL,
+  effort: config.WORD_LOOKUP_EFFORT,
+  logger,
+});
 const judge = new ClaudeJudge(client, config.EVAL_JUDGE_MODEL);
 
 interface Result {
@@ -144,6 +152,7 @@ function context(c: (typeof COACH_CASES)[number]): AgentContext {
       teenMode: false,
       childMode: false,
       ...c.learner,
+      coach: c.learner?.coach ?? 'maya',
     },
     recentCorrections: [],
     focusSkills: [],
@@ -172,6 +181,18 @@ for (let run = 1; run <= repeat; run++) {
           nativeLanguageName: c.nativeLanguageName,
         });
         return { graded: gradeScore(c, output), output };
+      });
+    }
+  }
+  if (wants('words')) {
+    for (const c of picked(WORD_CASES)) {
+      await record('words', c.id, run, async () => {
+        const output = await words.lookup({
+          word: c.word,
+          languageName: c.languageName,
+          childMode: c.childMode ?? false,
+        });
+        return { graded: gradeWord(c, output), output };
       });
     }
   }

@@ -106,6 +106,14 @@ const plan: TodayPlan = {
   focus: [{ id: 'g.for_since', title: 'For and since' }],
   reviewDue: 3,
   streakDays: 4,
+  streak: {
+    days: 4,
+    best: 4,
+    practisedToday: false,
+    freezesLeft: 1,
+    freezesPerMonth: 1,
+    event: null,
+  },
   alternatives: ['interview_strengths'],
 };
 

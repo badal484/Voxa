@@ -1,5 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import type { AssessmentKind, SupportCategory } from '@voxa/shared';
+import type { AssessmentKind, Streak, SupportCategory } from '@voxa/shared';
 
 export type OnboardingStackParams = {
   Welcome: undefined;
@@ -7,6 +7,7 @@ export type OnboardingStackParams = {
   Age: undefined;
   Goal: undefined;
   DailyGoal: undefined;
+  Coach: undefined;
   Email: undefined;
   Code: { email: string; resendAfterSeconds: number };
 };
@@ -41,6 +42,18 @@ export type RootStackParams = {
   ContactSupport: { category?: SupportCategory; sessionId?: string };
   SupportRequests: undefined;
   SupportTicket: { ticketId: string };
+  /** A freeze saved the streak, or the learner is back after it ended (shown once). */
+  StreakEvent: { streak: Streak };
+  /** A streak milestone. */
+  Celebrate: { streak: number };
+  PurchaseSuccess: undefined;
+  /** Manage or cancel the plan; shows the payment problem when there is one. */
+  Subscription: undefined;
+  ChooseCoach: undefined;
+  ScenarioDetail: { scenarioId: string };
+  Search: undefined;
+  /** Tap a word. */
+  Word: { word: string };
 };
 
 declare global {

@@ -1,3 +1,4 @@
+import type { WordInfo } from '@voxa/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -150,6 +151,8 @@ export interface SessionStats {
   learnerTurns: number;
   learnerWords: number;
   wordsPerMinute: number | null;
+  /** The learner's share of all words spoken, 0–100 (missing on older sessions). */
+  talkShare?: number | null;
 }
 
 /** One conversation (voice, or text chat as a fallback). The transcript is stored inline (small: under ~50 KB for 15 minutes). */
@@ -794,6 +797,52 @@ export const supportMessages = pgTable(
 );
 
 export type SupportTicketRow = typeof supportTickets.$inferSelect;
+
+/** Explanations of single words, shared by all learners with the same first language (no personal data). */
+export const wordLookups = pgTable(
+  'word_lookups',
+  {
+    word: varchar('word', { length: 40 }).notNull(),
+    /** The learner's first language code, or '' for none. */
+    language: varchar('language', { length: 8 }).notNull(),
+    childMode: boolean('child_mode').notNull(),
+    info: jsonb('info').$type<WordInfo>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.word, t.language, t.childMode] })],
+);
+
+/** Why learners say they are cancelling, so the team can fix the real reasons. */
+export const cancelFeedback = pgTable(
+  'cancel_feedback',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    plan: varchar('plan', { length: 16 }).notNull(),
+    store: varchar('store', { length: 16 }),
+    reason: varchar('reason', { length: 24 }).notNull(),
+    note: varchar('note', { length: 500 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('cancel_feedback_created_idx').on(t.createdAt)],
+);
+
+/** Days a streak freeze covered. `month` (YYYY-MM, the learner's) is when it was used. */
+export const streakFreezes = pgTable(
+  'streak_freezes',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    day: varchar('day', { length: 10 }).notNull(),
+    month: varchar('month', { length: 7 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('streak_freezes_user_day_idx').on(t.userId, t.day)],
+);
 
 export type ConversationSessionRow = typeof conversationSessions.$inferSelect;
 export type CorrectionRow = typeof corrections.$inferSelect;

@@ -129,6 +129,8 @@ describe('conversation helpers', () => {
 describe('FeedbackScreen', () => {
   it('shows praise, the fix, and the explanation in the learner’s language', async () => {
     jest.spyOn(api, 'conversation').mockResolvedValue(base);
+    // Offline for the streak: feedback still works.
+    jest.spyOn(api, 'today').mockRejectedValue(new Error('offline'));
     const replace = jest.fn();
     await renderWithQuery(<FeedbackScreen {...feedbackProps(replace)} />);
     expect(await screen.findByText(base.praise!)).toBeTruthy();
@@ -163,7 +165,7 @@ describe('PractiseScreen', () => {
     await renderWithQuery(<PractiseScreen />);
     expect(screen.getByText('For your goal')).toBeTruthy();
     await fireEvent.press(screen.getByText('Tell me about yourself'));
-    expect(mockNavigate).toHaveBeenCalledWith('Conversation', {
+    expect(mockNavigate).toHaveBeenCalledWith('ScenarioDetail', {
       scenarioId: 'interview_about_you',
     });
   });

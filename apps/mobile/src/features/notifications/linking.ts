@@ -24,6 +24,8 @@ export function openDeepLink(
       return navigation.navigate('Inbox');
     case DEEP_LINKS.support:
       return navigation.navigate('SupportRequests');
+    case DEEP_LINKS.subscription:
+      return navigation.navigate('Subscription');
     default:
       return navigation.navigate('Main', { screen: 'Today' });
   }

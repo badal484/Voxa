@@ -18,6 +18,10 @@ export interface Scenario {
   /** The coach's first line, spoken as soon as the learner joins. */
   openingLine: string;
   targetMinutes: number;
+  /** Who the learner talks with, shown before they start. */
+  partner: { name: string; about: string };
+  /** Useful phrases for this conversation, shown before it starts (not a script). */
+  phrases: readonly string[];
   /** Skill-graph ids this conversation practises (see @voxa/learning-engine). */
   skills: readonly string[];
   /** Levels it suits; the planner avoids recommending it far outside this range. */
@@ -37,6 +41,8 @@ export const SCENARIOS = [
     openingLine:
       "Hi, I'm Maya! It's lovely to meet you. Tell me a little about yourself: what do you do?",
     targetMinutes: 5,
+    partner: { name: 'Your coach', about: 'Warm, curious and patient' },
+    phrases: ['I work as…', "I'm learning English because…", 'What about you?'],
     skills: [
       'cd.introduce_self',
       'cd.describe_job',
@@ -57,6 +63,12 @@ export const SCENARIOS = [
     learnerTask: 'Give a clear 1-minute introduction and answer follow-up questions.',
     openingLine: 'Thanks for coming in today. To start, could you tell me a little about yourself?',
     targetMinutes: 8,
+    partner: { name: 'A hiring manager', about: 'Friendly and interested in your story' },
+    phrases: [
+      "I've been working as… for…",
+      'What I enjoy most is…',
+      "That's why I applied for this role.",
+    ],
     skills: [
       'cd.past_experience',
       'cd.describe_job',
@@ -78,6 +90,12 @@ export const SCENARIOS = [
     learnerTask: 'Answer with a real example: situation, what you did, and the result.',
     openingLine: "Let's talk about how you work. What would you say is your greatest strength?",
     targetMinutes: 10,
+    partner: { name: 'A hiring manager', about: 'Asks follow-up questions' },
+    phrases: [
+      'One of my strengths is…',
+      'A time I had to… was when…',
+      'What I learned from that was…',
+    ],
     skills: [
       'cd.strengths_weaknesses',
       'cd.star_answer',
@@ -99,6 +117,8 @@ export const SCENARIOS = [
     learnerTask: 'Give a short, clear update and explain a problem.',
     openingLine: "Morning! Let's keep it quick today. What did you work on yesterday?",
     targetMinutes: 5,
+    partner: { name: 'Your team lead', about: 'Busy, keeps things short' },
+    phrases: ['Yesterday I finished…', "Today I'm going to…", "I'm blocked on…"],
     skills: [
       'cd.give_update',
       'cd.explain_problem',
@@ -119,6 +139,8 @@ export const SCENARIOS = [
     learnerTask: 'Keep a casual conversation going and ask questions back.',
     openingLine: 'Hey! I don’t think we’ve properly met yet. How was your weekend?',
     targetMinutes: 5,
+    partner: { name: 'A new colleague', about: 'Chatty and relaxed' },
+    phrases: ['How was your weekend?', 'Have you tried…?', "I'm really into… at the moment."],
     skills: [
       'cd.small_talk',
       'fn.reacting',
@@ -139,6 +161,12 @@ export const SCENARIOS = [
     learnerTask: 'Describe the problem politely and agree on a solution.',
     openingLine: 'Good evening, front desk. How can I help you?',
     targetMinutes: 5,
+    partner: { name: 'The hotel receptionist', about: 'Helpful, but the hotel is nearly full' },
+    phrases: [
+      "I'm afraid there's a problem with…",
+      'Would it be possible to…?',
+      'What can you do for me?',
+    ],
     skills: [
       'cd.handle_service_issue',
       'cd.explain_problem',
@@ -159,6 +187,12 @@ export const SCENARIOS = [
     learnerTask: 'Explain what you need and ask for help politely.',
     openingLine: 'Come in, come in. What can I help you with today?',
     targetMinutes: 6,
+    partner: { name: 'Your professor', about: 'Kind but has a full schedule' },
+    phrases: [
+      'Could I ask you about…?',
+      "I'm having trouble with…",
+      'Would it be possible to get an extension?',
+    ],
     skills: [
       'fn.requests',
       'pr.softening',
@@ -179,6 +213,8 @@ export const SCENARIOS = [
     learnerTask: 'Order food and a drink, ask one question and pay.',
     openingLine: 'Hi there! What can I get for you today?',
     targetMinutes: 4,
+    partner: { name: 'A barista', about: 'Quick and friendly in a busy café' },
+    phrases: ['Could I have a…, please?', 'What do you recommend?', 'To take away, please.'],
     skills: ['cd.order_food', 'fn.requests', 'v.food', 'g.modals_can_could', 'l.numbers'],
     minLevel: 'A1',
     maxLevel: 'B1',
@@ -193,6 +229,8 @@ export const SCENARIOS = [
     learnerTask: 'Suggest a plan, react to ideas and agree on when and where.',
     openingLine: 'So, are you free this weekend? I was thinking we could do something fun.',
     targetMinutes: 5,
+    partner: { name: 'A friend', about: 'Full of ideas, busy on Saturday' },
+    phrases: ['How about…?', "I can't on…, but… works for me.", 'Shall we meet at…?'],
     skills: [
       'cd.make_plans',
       'fn.suggestions',
@@ -214,6 +252,8 @@ export const SCENARIOS = [
     openingLine:
       "Okay, so my proposal is that we launch two weeks earlier than planned. I think we can do it. What's your view?",
     targetMinutes: 7,
+    partner: { name: 'A colleague', about: 'Confident about their plan' },
+    phrases: ['I see your point, but…', 'My concern is that…', 'Could we look at another option?'],
     skills: [
       'cd.meeting_participation',
       'fn.agree_disagree',
@@ -236,6 +276,12 @@ export const SCENARIOS = [
     openingLine:
       "Great news: we'd love to offer you the position! The starting salary would be 48,000. How does that sound?",
     targetMinutes: 7,
+    partner: { name: 'A recruiter', about: 'Friendly, with a little room to move' },
+    phrases: [
+      "Thank you, I'm really excited about the role.",
+      'Based on my experience, I was expecting…',
+      'Is there any flexibility on…?',
+    ],
     skills: [
       'cd.negotiate',
       'pr.softening',
@@ -258,6 +304,8 @@ export const SCENARIOS = [
     openingLine:
       "So today's question is whether social media does more harm than good. I'm honestly not sure. Where do you stand?",
     targetMinutes: 7,
+    partner: { name: 'A fellow student', about: 'Likes a good debate' },
+    phrases: ['In my view…', "That's a fair point, but…", 'What makes you think that?'],
     skills: [
       'cd.academic_discussion',
       'cd.opinion_reasons',
@@ -287,6 +335,18 @@ export const ASSESSMENT_SCENARIO_TITLES: Record<string, string> = {
 /** A learner-facing title for any session, conversation or assessment. */
 export function sessionTitle(scenarioId: string): string {
   return findScenario(scenarioId)?.title ?? ASSESSMENT_SCENARIO_TITLES[scenarioId] ?? scenarioId;
+}
+
+/** The scenario as the learner's chosen coach plays it ("Meet Maya" becomes "Meet Arjun"). */
+export function scenarioForCoach<S extends Scenario>(scenario: S, coachName: string): S {
+  if (coachName === 'Maya') return scenario;
+  const swap = (t: string) => t.replace(/\bMaya\b/g, coachName);
+  return {
+    ...scenario,
+    title: swap(scenario.title),
+    coachRole: swap(scenario.coachRole),
+    openingLine: swap(scenario.openingLine),
+  };
 }
 
 /** Scenarios for a goal, most relevant first; "Meet Maya" is always offered. */

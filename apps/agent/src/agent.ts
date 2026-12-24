@@ -3,13 +3,19 @@ import { defineAgent, inference, voice, type JobContext, type JobProcess } from 
 import * as cartesia from '@livekit/agents-plugin-cartesia';
 import * as deepgram from '@livekit/agents-plugin-deepgram';
 import * as silero from '@livekit/agents-plugin-silero';
-import { ASSESSMENT_ATTRIBUTE, findScenario, HINT_RPC_METHOD } from '@voxa/shared';
+import {
+  ASSESSMENT_ATTRIBUTE,
+  COACH_PROFILES,
+  findScenario,
+  HINT_RPC_METHOD,
+  scenarioForCoach,
+} from '@voxa/shared';
 import { pino } from 'pino';
 import { VoxaApi } from './api.js';
 import { AssessmentRunner, openingLine } from './assessment.js';
 import { streamReply, toClaudeMessages } from './claude-reply.js';
 import { ClaudeVoiceLLM, CoachAgent } from './coach-agent.js';
-import { loadConfig } from './config.js';
+import { loadConfig, voiceFor } from './config.js';
 import { suggestReplies } from './hints.js';
 import { COACH_RULES, sessionBrief } from '@voxa/coach';
 import { endReasonFor, TranscriptRecorder } from './transcript.js';
@@ -47,7 +53,9 @@ export default defineAgent({
     }
 
     const context = await api.context(sessionId);
-    const scenario = findScenario(context.scenarioId);
+    const coach = COACH_PROFILES[context.learner.coach];
+    const found = findScenario(context.scenarioId);
+    const scenario = found ? scenarioForCoach(found, coach.name) : undefined;
     const assessment = context.assessment;
     if (!scenario && !assessment) {
       log.error({ scenarioId: context.scenarioId }, 'unknown scenario; leaving');
@@ -126,7 +134,9 @@ export default defineAgent({
       llm: new ClaudeVoiceLLM(config.LIVE_MODEL),
       tts: new cartesia.TTS({
         model: config.CARTESIA_MODEL,
-        ...(config.CARTESIA_VOICE_ID ? { voice: config.CARTESIA_VOICE_ID } : {}),
+        ...(voiceFor(config, context.learner.coach)
+          ? { voice: voiceFor(config, context.learner.coach) }
+          : {}),
       }),
       turnHandling: {
         // Listens to the audio itself (pauses, intonation), not just the words, to tell
@@ -215,7 +225,7 @@ export default defineAgent({
     if (assessment) {
       void showItem(assessment.item);
       log.info({ assessment: assessment.kind }, 'coach joined for a test');
-      session.say(openingLine(assessment, context.learner.displayName));
+      session.say(openingLine(assessment, context.learner.displayName, coach.name));
     } else if (scenario) {
       log.info({ scenario: scenario.id }, 'coach joined');
       session.say(scenario.openingLine);

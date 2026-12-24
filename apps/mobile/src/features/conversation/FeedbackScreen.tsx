@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { findLanguage, findScenario, type Correction } from '@voxa/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -13,6 +13,9 @@ import { api } from '../../services/api';
 import { pushPermission, pushPromptSeen } from '../../services/push';
 import { useSession } from '../../stores/session';
 import { radii, spacing, useTheme } from '../../theme';
+import { hasSeen, markSeen } from '../../services/storage/seen';
+import { milestoneFor } from '../celebrate/milestones';
+import { TappableText } from '../words/TappableText';
 import { isFeedbackSettled } from './helpers';
 
 type Props = NativeStackScreenProps<RootStackParams, 'Feedback'>;
@@ -39,9 +42,26 @@ export function FeedbackScreen({ route, navigation }: Props) {
   }, []);
 
   const settled = isFeedbackSettled(data);
-  // After the first conversation, offer reminders once (our explanation, then the system prompt).
+  // The streak now includes this conversation.
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (settled) void qc.invalidateQueries({ queryKey: ['today'] });
+  }, [qc, settled]);
+  const streak = useQuery({ queryKey: ['today'], queryFn: api.today, enabled: settled }).data
+    ?.streak;
+  const milestone = streak?.practisedToday ? milestoneFor(streak.days) : null;
+
+  // A streak milestone gets a celebration first (once); after the first conversation, offer
+  // reminders once (our explanation, then the system prompt).
   const close = async () => {
-    if (!pushPromptSeen() && (await pushPermission().catch(() => 'denied')) === 'undetermined') {
+    const key = milestone ? `milestone:streak:${milestone}` : null;
+    if (key && !hasSeen(key)) {
+      markSeen(key);
+      navigation.replace('Celebrate', { streak: milestone! });
+    } else if (
+      !pushPromptSeen() &&
+      (await pushPermission().catch(() => 'denied')) === 'undetermined'
+    ) {
       navigation.replace('PushPrompt');
     } else {
       navigation.goBack();
@@ -71,7 +91,24 @@ export function FeedbackScreen({ route, navigation }: Props) {
     <Screen
       footer={
         <>
-          <Button label={en.feedback.again} onPress={again} />
+          {data?.feedbackStatus === 'ready' && data.corrections.length > 0 ? (
+            <Button
+              label={en.feedback.reviewFixes(data.corrections.length)}
+              onPress={() => {
+                navigation.goBack();
+                navigation.navigate('Main', { screen: 'Notebook' });
+              }}
+            />
+          ) : null}
+          <Button
+            kind={
+              data?.feedbackStatus === 'ready' && data.corrections.length > 0
+                ? 'secondary'
+                : 'primary'
+            }
+            label={en.feedback.again}
+            onPress={again}
+          />
           <Button kind="ghost" label={en.feedback.done} onPress={close} />
           <Button
             kind="ghost"
@@ -88,15 +125,27 @@ export function FeedbackScreen({ route, navigation }: Props) {
         {findScenario(scenarioId)?.title ?? ''}
       </Text>
       <Text variant="h1">{en.feedback.title}</Text>
+      {streak?.practisedToday && streak.days > 0 ? (
+        <View
+          style={[styles.streakBar, { backgroundColor: colors.warningBg }]}
+          accessibilityLabel={en.feedback.streakA11y(streak.days)}
+        >
+          <Text variant="bodyStrong">🔥 {en.feedback.streakDone(streak.days)}</Text>
+        </View>
+      ) : null}
 
       {stats ? (
         <View style={styles.stats}>
           <Stat label={en.feedback.minutes} value={String(minutes)} />
           <Stat label={en.feedback.words} value={String(stats.learnerWords)} />
-          <Stat
-            label={en.feedback.pace}
-            value={stats.wordsPerMinute ? String(stats.wordsPerMinute) : '—'}
-          />
+          {stats.talkShare != null ? (
+            <Stat label={en.feedback.talked} value={`${stats.talkShare}%`} />
+          ) : (
+            <Stat
+              label={en.feedback.pace}
+              value={stats.wordsPerMinute ? String(stats.wordsPerMinute) : '—'}
+            />
+          )}
         </View>
       ) : null}
 
@@ -235,20 +284,26 @@ export function CorrectionCard({
         styles.card,
         { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
       ]}
-      accessible
-      accessibilityLabel={`${en.feedback.youSaid}: ${correction.original}. ${en.feedback.better}: ${correction.corrected}.`}
     >
-      <View style={[styles.line, { backgroundColor: colors.warningBg }]}>
+      <View
+        style={[styles.line, { backgroundColor: colors.warningBg }]}
+        accessible
+        accessibilityLabel={`${en.feedback.youSaid}: ${correction.original}.`}
+      >
         <Text variant="caption" tone="warning">
           {en.feedback.youSaid}
         </Text>
         <Text>{correction.original}</Text>
       </View>
       <View style={[styles.line, { backgroundColor: colors.successBg }]}>
-        <Text variant="caption" tone="success">
+        <Text
+          variant="caption"
+          tone="success"
+          accessibilityLabel={`${en.feedback.better}: ${correction.corrected}. ${en.word.tapHint}`}
+        >
           {en.feedback.better}
         </Text>
-        <Text variant="bodyStrong">{correction.corrected}</Text>
+        <TappableText variant="bodyStrong">{correction.corrected}</TappableText>
       </View>
       <Text tone="muted">
         {native && correction.explanationNative
@@ -274,6 +329,12 @@ export function CorrectionCard({
 }
 
 const styles = StyleSheet.create({
+  streakBar: {
+    alignSelf: 'flex-start',
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+  },
   center: { alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   stats: { flexDirection: 'row', gap: spacing.xs },
   stat: {

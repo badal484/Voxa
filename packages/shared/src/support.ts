@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pageQuerySchema } from './admin.js';
-import { PLAN_LIMITS } from './billing.js';
+import { MIN_STREAK_TO_FREEZE, PLAN_LIMITS, STREAK_FREEZES_PER_MONTH } from './billing.js';
 
 // ─── Help articles ──────────────────────────────────────────────────────────
 
@@ -17,7 +17,7 @@ export interface HelpArticle {
 
 export const HELP_TOPICS: Record<HelpArticle['topic'], string> = {
   start: 'Getting started',
-  voice: 'Talking with Maya',
+  voice: 'Talking with your coach',
   plans: 'Plans and payments',
   learning: 'Levels and progress',
   privacy: 'Privacy and safety',
@@ -35,7 +35,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'mic_not_working',
     topic: 'voice',
-    question: "Maya can't hear me",
+    question: "My coach can't hear me",
     answer:
       'Check that Voxa may use the microphone (your phone’s Settings → Voxa → Microphone). Close other apps that use the microphone, such as calls or voice notes, and try somewhere quieter. A stable Wi-Fi or mobile connection helps. If you can’t talk right now, tap "Type instead" to write to the same coach.',
   },
@@ -57,14 +57,21 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     id: 'plans',
     topic: 'plans',
     question: 'What do the plans include?',
-    answer: `Free: ${PLAN_LIMITS.free.dailyTalkMinutes} minutes of conversation every day. Pro: ${PLAN_LIMITS.pro.dailyTalkMinutes} minutes a day. Premium: ${PLAN_LIMITS.premium.dailyTalkMinutes} minutes a day. Level tests and notebook reviews are always free. Minutes reset every day.`,
+    answer: `Free: ${PLAN_LIMITS.free.dailyTalkMinutes} minutes of conversation every day. Pro: ${PLAN_LIMITS.pro.dailyTalkMinutes} minutes a day. Premium: ${PLAN_LIMITS.premium.dailyTalkMinutes} minutes a day. Level tests and notebook reviews are always free. Minutes reset every day. Streak freezes: ${STREAK_FREEZES_PER_MONTH.free} a month on Free, ${STREAK_FREEZES_PER_MONTH.pro} on Pro and Premium.`,
   },
   {
     id: 'cancel',
     topic: 'plans',
     question: 'How do I cancel my subscription?',
     answer:
-      'Subscriptions are managed by the App Store or Google Play. On iPhone: Settings → your name → Subscriptions → Voxa. On Android: Google Play → your profile → Payments and subscriptions → Subscriptions → Voxa. Deleting the app does not cancel it. You keep your plan until the end of the period you paid for.',
+      'Subscriptions are managed by the App Store or Google Play. On iPhone: Settings → your name → Subscriptions → Voxa. On Android: Google Play → your profile → Payments and subscriptions → Subscriptions → Voxa. Deleting the app does not cancel it. You keep your plan until the end of the period you paid for. In Voxa, You → Manage subscription takes you straight to the right store page.',
+  },
+  {
+    id: 'payment_problem',
+    topic: 'plans',
+    question: 'My payment didn’t go through',
+    answer:
+      'When the store can’t take a renewal payment, you usually keep access while you fix it, until the date shown in You → Manage subscription. Tap "Update payment" there, which opens Google Play or the App Store. Common fixes: an expired card, a UPI daily limit, or a mandate waiting for approval in your bank app. We never ask for card details.',
   },
   {
     id: 'refund',
@@ -88,6 +95,26 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'A short spoken placement test gives you a level from A1 to C2 and a Voxa score. Every 14 days, a quick check-in shows how you’ve moved. Your level changes the conversations Maya picks and how she talks to you.',
   },
   {
+    id: 'streak',
+    topic: 'learning',
+    question: 'How do streaks and streak freezes work?',
+    answer: `Your streak counts the days in a row you finish a conversation. If you miss a day, a streak freeze is used automatically and your streak keeps going (once you have a streak of at least ${MIN_STREAK_TO_FREEZE} days). Free gives ${STREAK_FREEZES_PER_MONTH.free} freeze a month, Pro and Premium ${STREAK_FREEZES_PER_MONTH.pro}; they refill on the 1st and don’t carry over. If a streak ends, your best streak, score and notebook stay.`,
+  },
+  {
+    id: 'coach',
+    topic: 'voice',
+    question: 'Can I choose or change my coach?',
+    answer:
+      'Yes. Maya, Arjun and Grace each have their own voice and manner; all of them understand every accent. Pick one when you start, or change any time in You → Coach. Your memory, notebook and progress stay the same.',
+  },
+  {
+    id: 'words',
+    topic: 'learning',
+    question: 'How do I look up a word?',
+    answer:
+      'Tap any word in a correction, on your feedback or in your notebook. You’ll see how to say it, which part to stress, what it means, the word in your language and an example. Tap "Save to notebook" to review it later.',
+  },
+  {
     id: 'notebook',
     topic: 'learning',
     question: 'What is the notebook?',
@@ -97,9 +124,9 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'memories',
     topic: 'privacy',
-    question: 'What does Maya remember about me?',
+    question: 'What does my coach remember about me?',
     answer:
-      'Maya keeps a few facts you share (for example "Has an interview on Friday") so conversations feel personal. See them in the You tab under "What Maya remembers", and forget any of them, or everything, at any time.',
+      'Your coach keeps a few facts you share (for example "Has an interview on Friday") so conversations feel personal. See them in the You tab under "What your coach remembers", and forget any of them, or everything, at any time.',
   },
   {
     id: 'voice_stored',

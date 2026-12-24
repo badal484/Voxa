@@ -78,4 +78,5 @@ export const DEEP_LINKS = {
   offer: 'voxa://offer',
   inbox: 'voxa://inbox',
   support: 'voxa://support',
+  subscription: 'voxa://subscription',
 } as const;

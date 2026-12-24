@@ -1,3 +1,4 @@
+import { en } from '../i18n/en';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -18,7 +19,7 @@ interface Props {
   highlight?: string;
 }
 
-/** Maya, the coach: a breathing orb with eyes that blink every few seconds. Still when Reduce Motion is on. */
+/** The coach: a breathing orb with eyes that blink every few seconds. Still when Reduce Motion is on. */
 export function CoachOrb({ size = 96, color = palette.iris, highlight = '#C9C5FF' }: Props) {
   const reduceMotion = useReducedMotion();
   const breathe = useSharedValue(1);
@@ -50,7 +51,7 @@ export function CoachOrb({ size = 96, color = palette.iris, highlight = '#C9C5FF
   return (
     <Animated.View
       accessibilityRole="image"
-      accessibilityLabel="Maya, your coach"
+      accessibilityLabel={en.coachPick.orb}
       style={[
         {
           width: size,

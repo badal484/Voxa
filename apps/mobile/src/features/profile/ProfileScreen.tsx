@@ -1,8 +1,8 @@
 import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Entitlement } from '@voxa/shared';
-import { findLanguage } from '@voxa/shared';
-import { Alert, StyleSheet, View } from 'react-native';
+import { COACH_PROFILES, findLanguage } from '@voxa/shared';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { Text } from '../../components/Text';
@@ -88,13 +88,28 @@ export function ProfileScreen() {
         />
         <Row label="Goal" value={(p?.goal && GOAL_LABELS[p.goal]?.title) || '—'} />
         <Row label="Daily goal" value={p?.dailyMinutes ? `${p.dailyMinutes} min` : '—'} />
-        <Row label="Coach" value={p?.coach ? p.coach[0]!.toUpperCase() + p.coach.slice(1) : '—'} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${en.coachPick.title}: ${p ? (COACH_PROFILES[p.coach]?.name ?? '') : ''}`}
+          onPress={() => navigation.navigate('ChooseCoach')}
+          testID="profile-coach"
+        >
+          <Row label="Coach" value={p ? `${COACH_PROFILES[p.coach]?.name ?? 'Maya'} ›` : '—'} />
+        </Pressable>
         <Row label={en.profile.plan} value={planLabel(billing)} />
       </View>
       {billing?.plan !== 'premium' ? (
         <Button
           label={en.plan.upgrade}
           onPress={() => navigation.navigate('Paywall', { reason: 'upgrade' })}
+        />
+      ) : null}
+      {billing && billing.plan !== 'free' ? (
+        <Button
+          kind="secondary"
+          label={en.sub.open}
+          onPress={() => navigation.navigate('Subscription')}
+          testID="profile-subscription"
         />
       ) : null}
       <Button

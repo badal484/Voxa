@@ -2,6 +2,14 @@
  * English UI strings. All user-facing copy lives here so translation can be added with i18next
  * without touching screens. Keep sentences short and warm.
  */
+
+let coach = 'Maya';
+/** The learner's chosen coach, named in the copy below (set when the profile loads). */
+export function setCoachName(name: string) {
+  coach = name;
+}
+export const coachName = () => coach;
+
 export const en = {
   welcome: {
     title: 'Speak English with confidence',
@@ -12,14 +20,17 @@ export const en = {
   },
   nativeLanguage: {
     title: "What's your first language?",
-    subtitle: 'Maya explains fixes in this language and knows its typical mistakes.',
+    get subtitle() {
+      return `${coachName()} explains fixes in this language and knows its typical mistakes.`;
+    },
     search: 'Search languages',
   },
   age: {
     title: 'How old are you?',
     subtitle: "This keeps Voxa safe and right for your age. We don't show it to anyone.",
-    under13:
-      'Under 13: child mode is on. Maya keeps topics kid-friendly, never asks for personal details, remembers nothing personal, and you never see offers. A parent should help set up the account.',
+    get under13() {
+      return `Under 13: child mode is on. ${coachName()} keeps topics kid-friendly, never asks for personal details, remembers nothing personal, and you never see offers. A parent should help set up the account.`;
+    },
     teen: '13–17: offers and public sharing stay switched off.',
   },
   goal: {
@@ -51,12 +62,63 @@ export const en = {
     continue: 'Continue',
     back: 'Back',
     retry: 'Try again',
+    notNow: 'Not now',
+  },
+  coachPick: {
+    title: 'Choose your coach',
+    subtitle: 'You can change this any time in Profile.',
+    a11y: (name: string, mood: string, accent: string) => `${name}. ${mood}. ${accent}.`,
+    allAccents:
+      'Every coach understands all accents, including yours. Only the voice and the manner differ.',
+    start: (name: string) => `Start with ${name}`,
+    save: 'Save',
+    get orb() {
+      return `${coachName()}, your coach`;
+    },
+  },
+  celebrate: {
+    title: 'days of speaking English',
+    spoken: (minutes: number) => {
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return `You've spoken English for ${h ? `${h} h ` : ''}${m} min with your coach. Every minute counts.`;
+    },
+    streakLine: (days: number) => `${days}-day streak`,
+    beaten: (n: number) => `${n} ${n === 1 ? 'mistake' : 'mistakes'} beaten`,
+    level: (level: string) => `Speaking at ${level}`,
+    shareText: (days: number, minutes: number) =>
+      `I've practised speaking English ${days} days in a row with Voxa${minutes ? ` (${minutes} minutes so far)` : ''}.`,
+    share: 'Share',
+    close: 'Keep going',
+  },
+  streak: {
+    savedTitle: 'Your streak is safe',
+    savedBody: (missed: number, streak: number) =>
+      `You missed ${missed === 1 ? 'yesterday' : `${missed} days`}, so ${missed === 1 ? 'a streak freeze' : 'streak freezes'} kept your ${streak}-day streak going. Life happens.`,
+    freezesLeft: 'Freezes left this month',
+    freezesA11y: (left: number, total: number) => `${left} of ${total} freezes left this month`,
+    refill: (perMonth: number) =>
+      perMonth > 1
+        ? `You get ${perMonth} a month. They refill on the 1st.`
+        : 'You get 1 a month, Pro and Premium get 2. They refill on the 1st.',
+    practiseNow: 'Practise now',
+    welcomeTitle: (name: string | null | undefined) =>
+      name ? `Good to see you, ${name}` : 'Good to see you',
+    welcomeBody: (days: number) =>
+      `It's been ${days} days. Your streak restarted, but nothing you learned is lost.`,
+    stillYours: 'Still yours',
+    score: (score: number, level: string) => `Score ${score}${level ? ` · ${level}` : ''}`,
+    beaten: (n: number) => `${n} ${n === 1 ? 'mistake' : 'mistakes'} beaten`,
+    best: (n: number) => `Best streak: ${n} ${n === 1 ? 'day' : 'days'} (kept in your record)`,
+    comeback: "Start today's practice",
   },
   home: {
     greeting: 'Hi',
     today: 'Today',
     start: 'Start talking',
-    firstChat: 'Your first conversation: meet Maya',
+    get firstChat() {
+      return `Your first conversation: meet ${coachName()}`;
+    },
     findLevel: 'Find your level',
     findLevelSub: 'A 5-minute spoken chat. No wrong answers.',
     checkin: 'Progress check-in',
@@ -77,7 +139,9 @@ export const en = {
   placement: {
     title: 'Find your level',
     checkinTitle: 'Your progress check-in',
-    body: 'You’ll have a short spoken chat with Maya: about 6 questions, around 5 minutes. Each question adapts to your answers, so it’s never too easy or too hard.',
+    get body() {
+      return `You’ll have a short spoken chat with ${coachName()}: about 6 questions, around 5 minutes. Each question adapts to your answers, so it’s never too easy or too hard.`;
+    },
     checkinBody: 'A few new questions, about 5 minutes. We’ll compare your score with last time.',
     tips: [
       'Find a quiet place',
@@ -100,7 +164,9 @@ export const en = {
     of: 'of',
     readAloud: 'Read this out loud',
     preparing: 'Working out your level…',
-    preparingSub: 'Maya is looking at everything you said.',
+    get preparingSub() {
+      return `${coachName()} is looking at everything you said.`;
+    },
     title: 'Your level',
     checkinTitle: 'Your check-in result',
     range: 'Likely between',
@@ -174,16 +240,54 @@ export const en = {
     history: 'Score history',
   },
   memories: {
-    title: 'What Maya remembers',
-    subtitle:
-      'Maya remembers a few facts so conversations feel personal. Only you and your coach see them.',
-    empty: 'Nothing yet. Maya will remember things you share in conversations.',
+    get title() {
+      return `What ${coachName()} remembers`;
+    },
+    get subtitle() {
+      return `${coachName()} remembers a few facts so conversations feel personal. Only you and your coach see them.`;
+    },
+    get empty() {
+      return `Nothing yet. ${coachName()} will remember things you share in conversations.`;
+    },
     forget: 'Forget',
     forgetAll: 'Forget everything',
     forgetAllTitle: 'Forget everything?',
-    forgetAllBody: 'Maya will no longer remember anything you’ve shared. This can’t be undone.',
+    get forgetAllBody() {
+      return `${coachName()} will no longer remember anything you’ve shared. This can’t be undone.`;
+    },
     cancel: 'Cancel',
-    open: 'What Maya remembers',
+    get open() {
+      return `What ${coachName()} remembers`;
+    },
+  },
+  word: {
+    lookUp: (w: string) => `Look up “${w}”`,
+    sayA11y: (stress: string) => `Say it: ${stress}`,
+    stress: 'Say it like this',
+    meaning: 'Meaning',
+    example: 'Example',
+    save: 'Save to notebook',
+    saved: 'Saved to your notebook',
+    close: 'Close',
+    tapHint: 'Tap any word to look it up.',
+  },
+  scenario: {
+    meta: (level: string, minutes: number) => `${level} · ${minutes} min`,
+    task: 'Your task',
+    phrases: 'Phrases to try',
+    notScript: "Not a script: say it your way. Your coach helps if you're stuck.",
+    with: "You'll talk with",
+    start: 'Start conversation',
+  },
+  search: {
+    open: 'Search',
+    label: 'Search',
+    placeholder: 'Conversations, your notebook, help',
+    scenarios: 'Conversations',
+    notebook: 'Your notebook',
+    help: 'Help',
+    nothing: (q: string) => `Nothing found for “${q}”.`,
+    ask: 'Suggest a conversation',
   },
   practise: {
     title: 'Practise',
@@ -197,10 +301,14 @@ export const en = {
   conversation: {
     preparing: 'Getting your coach ready…',
     connecting: 'Connecting…',
-    waitingForCoach: 'Maya is joining…',
+    get waitingForCoach() {
+      return `${coachName()} is joining…`;
+    },
     listening: 'Listening',
     thinking: 'Thinking',
-    speaking: 'Maya is speaking',
+    get speaking() {
+      return `${coachName()} is speaking`;
+    },
     yourTurn: 'Your turn: just talk',
     mute: 'Mute',
     unmute: 'Unmute',
@@ -211,7 +319,9 @@ export const en = {
     micTitle: 'Voxa needs your microphone',
     micBody: 'You practise by speaking out loud. Allow microphone access to start.',
     openSettings: 'Open settings',
-    coachUnavailableTitle: 'Maya can’t connect right now',
+    get coachUnavailableTitle() {
+      return `${coachName()} can’t connect right now`;
+    },
     coachUnavailableBody: 'This is on our side, not yours. Please try again in a minute.',
     lostConnection: 'Connection lost. Your conversation so far is saved.',
     tryAgain: 'Try again',
@@ -224,7 +334,9 @@ export const en = {
     hintClose: 'Close ideas',
   },
   feedback: {
-    analysing: 'Maya is reviewing your conversation…',
+    get analysing() {
+      return `${coachName()} is reviewing your conversation…`;
+    },
     analysingSub: 'Picking the 3 fixes that will help you most.',
     title: 'Your feedback',
     wellDone: 'What went well',
@@ -235,7 +347,9 @@ export const en = {
     showEnglish: 'Explain in English',
     noFixes: 'No mistakes worth fixing. Great job!',
     skippedTitle: 'Let’s talk a bit more next time',
-    skippedBody: 'Speak a few full sentences and Maya will give you personal feedback.',
+    get skippedBody() {
+      return `Speak a few full sentences and ${coachName()} will give you personal feedback.`;
+    },
     failedTitle: 'We couldn’t prepare your feedback',
     failedBody:
       'Sorry about that. Your conversation is saved; feedback will appear in your history if we can retry.',
@@ -243,11 +357,17 @@ export const en = {
     minutes: 'Minutes',
     words: 'Words spoken',
     pace: 'Words / min',
+    talked: 'You talked',
+    streakDone: (days: number) => `Today's practice done · ${days}-day streak`,
+    streakA11y: (days: number) => `Today's practice done. ${days}-day streak.`,
+    reviewFixes: (n: number) => (n === 1 ? 'Review the fix' : `Review ${n} fixes`),
     again: 'Practise again',
     done: 'Done',
     confidenceTitle: 'How confident did you feel?',
     confidenceLabels: ['Not at all', 'A little', 'Okay', 'Quite', 'Very'],
-    confidenceThanks: 'Thanks! This helps Maya plan your practice.',
+    get confidenceThanks() {
+      return `Thanks! This helps ${coachName()} plan your practice.`;
+    },
     savedToNotebook: 'These fixes are saved in your Notebook for review.',
   },
   textChat: {
@@ -255,7 +375,9 @@ export const en = {
     cantTalk: "Can't talk right now? Type instead",
     placeholder: 'Write your answer…',
     send: 'Send',
-    typing: 'Maya is typing…',
+    get typing() {
+      return `${coachName()} is typing…`;
+    },
     end: 'End',
     endConfirmTitle: 'End the chat?',
     endConfirmBody: 'You will get your feedback straight away.',
@@ -265,7 +387,9 @@ export const en = {
     note: 'Typing practice counts for your streak. Speaking is still the fastest way to improve.',
     left: 'left',
     you: 'You',
-    coach: 'Maya',
+    get coach() {
+      return `${coachName()}`;
+    },
   },
   paywall: {
     title: 'Speak more, every day',
@@ -298,8 +422,6 @@ export const en = {
     privacy: 'Privacy',
     unavailable: "Purchases aren't set up in this build yet.",
     loadFailed: "We couldn't load the plans. Check your connection and try again.",
-    thanksTitle: "You're all set!",
-    thanksBody: 'Your new plan is active. Enjoy the extra practice.',
     offerEnds: 'Offer ends',
     current: 'Your plan',
     notNow: 'Not now',
@@ -316,6 +438,67 @@ export const en = {
     granted: 'Free access until',
     minutesLeft: (n: number) => `${n} min of practice left today`,
     upgrade: 'See plans',
+  },
+  purchase: {
+    title: (plan: string, name: string | null | undefined) =>
+      name ? `Welcome to ${plan}, ${name}` : `Welcome to ${plan}`,
+    minutes: (n: number) => `${n} minutes of speaking practice a day`,
+    freezes: (n: number) => `${n} streak freezes a month`,
+    keep: 'Your score, notebook and coach memory, as always',
+    renews: (date: string) => `Renews ${date}. Cancel any time in your store settings.`,
+    until: (date: string) => `Access until ${date}.`,
+    start: 'Start practising',
+  },
+  sub: {
+    title: 'Your plan',
+    open: 'Manage subscription',
+    play: 'Google Play',
+    apple: 'the App Store',
+    renews: (date: string, store: string) =>
+      `Renews ${date} through ${store}. You keep access until then, even if you cancel.`,
+    until: (date: string) => `Access until ${date}.`,
+    cancelledUntil: (date: string | null) =>
+      date ? `Cancelled. You keep access until ${date}.` : 'Cancelled.',
+    granted: (date: string | null) =>
+      date ? `Free access until ${date}. Nothing to cancel.` : 'Free access. Nothing to cancel.',
+    freeNote: "You're on the free plan: 5 minutes of practice a day, free for good.",
+    notStoreNote:
+      'This plan was not bought in an app store. To change it, contact us from Help and support.',
+    keepNote: 'Your score, streak, notebook and coach memory stay, whatever you choose.',
+    change: 'Change plan',
+    cancel: 'Cancel subscription',
+    resume: 'Turn renewal back on',
+    whyTitle: 'Before you go, what’s the reason?',
+    whySub: 'Optional. It helps us make Voxa better.',
+    reasons: {
+      too_expensive: 'It costs too much',
+      not_using: "I'm not using it enough",
+      other_app: "I'm using another app",
+      reached_goal: 'I reached my goal',
+      not_working: "Something isn't working",
+      other: 'Another reason',
+    },
+    cheaper: 'Pro costs less and gives 30 minutes a day. You can switch with "Change plan".',
+    progressSaved:
+      'Thank you for practising with us. Your progress is saved if you ever come back.',
+    keep: 'Keep my plan',
+    continueCancel: 'Continue to cancel',
+    tellUs: 'Tell us what’s wrong',
+    neverHiddenPlay: 'Cancelling takes two taps in Google Play. We never hide it.',
+    neverHiddenApple: 'Cancelling takes two taps in your App Store settings. We never hide it.',
+    problemTitle: "Your payment didn't go through",
+    problemBody: 'The store could not take the renewal payment.',
+    stillAccess: (plan: string, date: string | null) =>
+      date
+        ? `You still have full ${plan} access until ${date} while you fix it.`
+        : `You still have full ${plan} access while you fix it.`,
+    fixesPlay:
+      'Common fixes: a card that has expired, a UPI daily limit, or a mandate that needs approving in your bank app.',
+    fixesApple:
+      'Common fixes: an expired card, or a payment method that needs updating in Settings.',
+    fixPlay: 'Update payment in Google Play',
+    fixApple: 'Update payment in the App Store',
+    help: 'Get help',
   },
   redeem: {
     title: 'Redeem a code',
@@ -339,7 +522,12 @@ export const en = {
     categories: {
       reminders: { title: 'Practice reminders', sub: 'Daily reminder, streaks, reviews due' },
       progress: { title: 'Progress', sub: 'Check-ins and score changes' },
-      coach: { title: 'Coach', sub: 'Tips from Maya' },
+      coach: {
+        title: 'Coach',
+        get sub() {
+          return `Tips from ${coachName()}`;
+        },
+      },
       product: { title: 'New features', sub: 'Only when something useful ships' },
       offers: { title: 'Offers', sub: 'Discounts and free time' },
     } as Record<string, { title: string; sub: string }>,
@@ -384,11 +572,15 @@ export const en = {
       billing: 'Payments and plans',
       account: 'My account',
       feedback: 'An idea or feedback',
-      report_reply: 'Report a reply from Maya',
+      get report_reply() {
+        return `Report a reply from ${coachName()}`;
+      },
     },
     message: 'Your message',
     messagePlaceholder: 'Tell us what happened and what you expected.',
-    reportPlaceholder: 'What did Maya say, and what was wrong with it?',
+    get reportPlaceholder() {
+      return `What did ${coachName()} say, and what was wrong with it?`;
+    },
     tooShort: 'Please tell us a little more (at least 10 characters).',
     privacy: 'Never share passwords, sign-in codes or card numbers. We never need them.',
     send: 'Send',

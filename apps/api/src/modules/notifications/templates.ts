@@ -93,8 +93,8 @@ export const TEMPLATES = {
     category: 'account',
     render: () => ({
       title: "We couldn't renew your plan",
-      body: 'Please update your payment details in your store settings to keep your progress plan.',
-      deepLink: DEEP_LINKS.paywall,
+      body: 'You still have access while you fix it. Tap to see how.',
+      deepLink: DEEP_LINKS.subscription,
     }),
   },
   offer_available: {

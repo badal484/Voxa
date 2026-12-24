@@ -3,6 +3,7 @@ import type { Deps } from '../../container.js';
 import {
   assessments,
   authIdentities,
+  cancelFeedback,
   coachMemories,
   conversationSessions,
   corrections,
@@ -16,6 +17,7 @@ import {
   promoCodes,
   promoRedemptions,
   skillEvidence,
+  streakFreezes,
   subscriptions,
   supportMessages,
   supportTickets,
@@ -95,7 +97,9 @@ export async function buildDataExport(deps: Pick<Deps, 'db' | 'now'>, userId: st
     skillEvidence: clean(await db.select().from(skillEvidence).where(by(skillEvidence))),
     notebook: clean(await db.select().from(notebookCards).where(by(notebookCards))),
     coachMemories: clean(await db.select().from(coachMemories).where(by(coachMemories))),
+    streakFreezes: clean(await db.select().from(streakFreezes).where(by(streakFreezes))),
     subscriptions: clean(await db.select().from(subscriptions).where(by(subscriptions))),
+    cancelFeedback: clean(await db.select().from(cancelFeedback).where(by(cancelFeedback))),
     grants: clean(await db.select().from(entitlementGrants).where(by(entitlementGrants))),
     promoCodesUsed: await db
       .select({ code: promoCodes.code, usedAt: promoRedemptions.createdAt })

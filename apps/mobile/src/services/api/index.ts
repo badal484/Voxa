@@ -1,5 +1,8 @@
 import type {
+  SaveWordBody,
+  WordInfo,
   AssessmentDetail,
+  CancelFeedbackBody,
   AssessmentKind,
   AuthResponse,
   CreateAssessmentResponse,
@@ -179,6 +182,12 @@ export const api = {
       method: 'POST',
       body: {},
     }),
+  lookupWord: (word: string) =>
+    apiClient.request<WordInfo>('/v1/words/lookup', { method: 'POST', body: { word } }),
+  saveWord: (body: SaveWordBody) =>
+    apiClient.request<void>('/v1/words/save', { method: 'POST', body }),
+  cancelFeedback: (body: CancelFeedbackBody) =>
+    apiClient.request<void>('/v1/billing/cancel-feedback', { method: 'POST', body }),
   /** Emails the learner a copy of all their data (to the account's address only). */
   exportData: () =>
     apiClient.request<{ sentTo: string }>('/v1/me/export', { method: 'POST', body: {} }),

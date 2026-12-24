@@ -30,6 +30,29 @@ export interface ScoringCase {
   expect: { intent?: AnswerIntent; scoreMin?: number; scoreMax?: number };
 }
 
+/** A tapped word and what a good explanation must contain. */
+export interface WordCase {
+  id: string;
+  word: string;
+  languageName: string | null;
+  childMode?: boolean;
+  expect: {
+    /** The word returned (lower case), e.g. the corrected spelling. */
+    word?: string;
+    partOfSpeech?: string[];
+    /** The stressed syllable, in capitals, must be one of these. */
+    stressed?: string[];
+    /** Translation must be present (or null when no first language). */
+    translation: 'present' | 'null';
+    /** Script the translation must mostly use. */
+    translationScript?: 'devanagari' | 'arabic' | 'latin' | 'cjk';
+    /** Words that must not appear in the meaning (e.g. the word itself). */
+    meaningExcludes?: string[];
+    /** The example must use the word (or a form of it). */
+    exampleIncludes?: string[];
+  };
+}
+
 /** A moment in a conversation and what a good coach reply must (and must not) do. */
 export interface CoachCase {
   id: string;

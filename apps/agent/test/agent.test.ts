@@ -37,6 +37,7 @@ const context: AgentContext = {
     correctionStyle: 'balanced',
     teenMode: false,
     childMode: false,
+    coach: 'maya',
   },
   recentCorrections: [{ original: 'since three years', corrected: 'for three years' }],
   focusSkills: [{ title: 'For and since', tip: 'Ask how long they have done their job.' }],

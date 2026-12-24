@@ -22,6 +22,7 @@ import { ConversationsService } from './modules/conversations/conversations.serv
 import { healthRoutes } from './modules/health/health.routes.js';
 import { internalRoutes } from './modules/internal/internal.routes.js';
 import { learningRoutes } from './modules/learning/learning.routes.js';
+import { wordsRoutes } from './modules/words/words.routes.js';
 import { offersRoutes } from './modules/offers/offers.routes.js';
 import { OffersService } from './modules/offers/offers.service.js';
 import { notificationsRoutes } from './modules/notifications/notifications.routes.js';
@@ -63,8 +64,8 @@ export function createApp(deps: Deps): Express {
   const tokens = new AccessTokens(deps.env);
   const auth = new AuthService(deps, tokens);
   const users = new UsersService(deps);
-  const learning = new LearningService(deps);
   const billing = new BillingService(deps);
+  const learning = new LearningService(deps, async (id) => (await billing.access(id)).plan);
   const notifications = new NotificationsService(deps, deps.push);
   const offers = new OffersService(deps, billing, notifications);
   billing.onChange((e) => offers.onBillingEvent(e));
@@ -97,6 +98,7 @@ export function createApp(deps: Deps): Express {
   app.use('/v1/notifications', notificationsRoutes(deps, notifications, tokens));
   app.use('/v1/support', supportRoutes(deps, support, tokens));
   app.use('/v1', learningRoutes(deps, learning, tokens));
+  app.use('/v1/words', wordsRoutes(deps, learning, tokens));
   app.use('/webhooks', webhooksRoutes(deps, billing));
   // The transcript of a 15-minute session can approach 100 KB.
   app.use(
