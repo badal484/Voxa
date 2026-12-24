@@ -129,6 +129,7 @@ voxa/
 
 - **pnpm workspaces** with `node-linker=hoisted` so React Native's Metro bundler and native build tools find packages normally (see [ADR 0002](adr/0002-monorepo-pnpm-hoisted.md)).
 - **`packages/learning-engine` is pure logic** (no I/O): the API stores its state and calls it. Everything there is unit-tested with simulated learners, so teaching rules change without touching HTTP or SQL.
+- **`packages/coach` holds the coach's instructions**, shared by the voice agent and the API's text chat, so both speak with one voice ([ADR 0007](adr/0007-hardening-and-launch.md)).
 - **`packages/shared` is the contract.** Every request and response body is a Zod schema there. The API validates with it; the app gets the same TypeScript types. Change a field once, both sides see it at compile time.
 
 ## 4. Mobile app (React Native CLI)
@@ -275,7 +276,9 @@ sequenceDiagram
 
 **Tricks that keep it fast:** stream every stage; start TTS on the first complete sentence; keep prompts short with cached system prefixes; regional agent workers close to users; filler audio ("Mm-hmm") if the LLM is slow.
 
-**Failure handling:** if a provider fails or is slow, the agent switches to a fallback provider mid-session; if voice fails entirely, the app offers text chat without losing the session.
+**Failure handling:** if a provider fails or is slow, the agent switches to a fallback provider mid-session; if voice can't work (no microphone permission, a failed call, or the learner can't talk), the app offers text chat with the same coach and scenario.
+
+**Text chat** is a conversation session with `mode = 'text'`: `POST /v1/conversations/text` opens it with the coach's first line, and `POST /v1/conversations/:id/messages` sends one message and returns the reply (one Claude call, saved with a compare-and-set on the transcript so double sends can't interleave). `POST /v1/conversations/:id/end`, the time limit, and the worker's 20-minute idle sweep all end it through the same completion path as calls, so feedback, review cards, streaks and plan minutes work unchanged.
 
 **Corrections are not done live.** During the conversation the coach only keeps the talk flowing (with gentle recasts). After the session, a worker job analyses the full transcript with a stronger model and produces the 3 most useful fixes. This keeps live replies fast and corrections accurate.
 
@@ -350,7 +353,7 @@ BullMQ queues on Redis, processed by the `worker` process.
 | `campaigns`   | admin campaign sends, 200 per batch              | 3 tries; re-checks status per batch                           |
 | `journeys`    | hourly journey run (cron, minute 3)              | repeatable; at most one optional message per learner per hour |
 | `privacy`     | data export, account deletion after grace period | 10 tries, alert on failure                                    |
-| `maintenance` | expire OTPs, prune tokens, recording lifecycle   | cron-style repeatable jobs                                    |
+| `maintenance` | expire OTPs, prune tokens, close idle text chats | cron-style repeatable jobs                                    |
 
 Jobs are idempotent (safe to run twice) and carry the request id that caused them, so logs connect end to end.
 
@@ -422,14 +425,14 @@ Detailed in [`ADMIN_NOTIFICATIONS_OFFERS.md`](product/ADMIN_NOTIFICATIONS_OFFERS
 
 ## 17. Testing strategy
 
-| Level                 | Tooling                                   | What                                                                                |
-| --------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------- |
-| Unit                  | Vitest                                    | Services, learning algorithms, validators                                           |
-| Integration           | Vitest + Supertest, real Postgres + Redis | Every API route, auth flows, webhooks                                               |
-| Mobile unit/component | Jest + React Native Testing Library       | Components, stores, hooks                                                           |
-| End-to-end            | Maestro                                   | Onboarding, conversation start, purchase (sandbox)                                  |
-| AI evals              | Custom eval sets                          | Correction accuracy, over-correction, persona adherence; run on every prompt change |
-| Load                  | k6                                        | API and voice agent concurrency before launch                                       |
+| Level                 | Tooling                                        | What                                                                                                              |
+| --------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Unit                  | Vitest                                         | Services, learning algorithms, validators                                                                         |
+| Integration           | Vitest + Supertest, real Postgres + Redis      | Every API route, auth flows, webhooks                                                                             |
+| Mobile unit/component | Jest + React Native Testing Library            | Components, stores, hooks                                                                                         |
+| End-to-end            | Maestro                                        | Onboarding, conversation start, purchase (sandbox)                                                                |
+| AI evals              | `apps/api/evals` (code graders + Claude judge) | Correction accuracy, over-correction, scoring, coach behaviour; run on every prompt change ([EVALS.md](EVALS.md)) |
+| Load                  | autocannon; LiveKit `lk load-test`             | API and voice concurrency before launch ([LOAD_TESTING.md](LOAD_TESTING.md))                                      |
 
 ## 18. Build order
 

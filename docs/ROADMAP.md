@@ -31,7 +31,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started
 - ✅ Session records and transcripts (agent reports through `/internal/v1`)
 - ✅ Post-session feedback job → 3 corrections (with native-language explanations) → feedback screen
 - ✅ In-call hints ("Help me answer"), done in Phase 2
-- ⬜ Text-chat fallback: deferred to Phase 4 (accessibility and no-mic cases)
+- ✅ Text-chat fallback, done in Phase 4
 - ⬜ Tested on real devices with real speech keys
 
 ## Phase 2: Learning engine ✅
@@ -55,5 +55,13 @@ See [ADR 0006](adr/0006-business-operations.md).
 
 ## Phase 4: Hardening and launch
 
-- ⬜ Load tests, AI eval sets, security review
-- ⬜ Store listings, staged rollout
+See [ADR 0007](adr/0007-hardening-and-launch.md).
+
+- ✅ Text chat with the same coach when the learner can't speak (feedback, streaks and plan minutes as for calls)
+- ✅ AI eval sets for feedback, placement scoring and the coach (voice and text), with code graders tested in CI and an opt-in runner ([EVALS.md](EVALS.md))
+- ✅ HTTP load test and baseline; voice load-test plan ([LOAD_TESTING.md](LOAD_TESTING.md))
+- ✅ Security review with fixes ([SECURITY_REVIEW.md](SECURITY_REVIEW.md)); weekly dependency audit; admin CSP; Android release signing
+- ✅ Store listing text, privacy labels and Data safety answers, release and staged-rollout runbook ([launch/](launch/))
+- ⬜ Voice load test with simulated learners (client not built)
+- ⬜ Launch blockers that need a person: decide on under-13s, review account, crash reporting, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
+- ⬜ Soft launch in 1–2 countries, then staged rollout

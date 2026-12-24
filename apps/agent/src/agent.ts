@@ -11,7 +11,7 @@ import { streamReply, toClaudeMessages } from './claude-reply.js';
 import { ClaudeVoiceLLM, CoachAgent } from './coach-agent.js';
 import { loadConfig } from './config.js';
 import { suggestReplies } from './hints.js';
-import { COACH_RULES, sessionBrief } from './prompt.js';
+import { COACH_RULES, sessionBrief } from '@voxa/coach';
 import { endReasonFor, TranscriptRecorder } from './transcript.js';
 
 const logger = pino({ name: 'voxa-agent', level: process.env.LOG_LEVEL ?? 'info' });

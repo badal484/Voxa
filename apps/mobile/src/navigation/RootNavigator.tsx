@@ -10,6 +10,7 @@ import { InboxScreen } from '../features/notifications/InboxScreen';
 import { NotificationSettingsScreen } from '../features/notifications/NotificationSettingsScreen';
 import { PushPromptScreen } from '../features/notifications/PushPromptScreen';
 import { PaywallScreen } from '../features/paywall/PaywallScreen';
+import { TextChatScreen } from '../features/conversation/TextChatScreen';
 import { RedeemCodeScreen } from '../features/paywall/RedeemCodeScreen';
 import { AgeScreen } from '../features/onboarding/AgeScreen';
 import { DailyGoalScreen } from '../features/onboarding/DailyGoalScreen';
@@ -63,6 +64,15 @@ export function RootNavigator() {
             name="Conversation"
             component={ConversationScreen}
             options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+          />
+          <Root.Screen
+            name="TextChat"
+            component={TextChatScreen}
+            options={{
+              presentation: 'fullScreenModal',
+              animation: 'slide_from_bottom',
+              gestureEnabled: false,
+            }}
           />
           <Root.Screen
             name="Feedback"

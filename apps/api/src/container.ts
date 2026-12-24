@@ -5,6 +5,7 @@ import type { Redis } from './infra/redis.js';
 import type { RateLimiter } from './infra/rate-limit.js';
 import type { EmailMessage } from './infra/mailer.js';
 import type { AnswerScorer } from './modules/assessments/scorer.js';
+import type { TextCoach } from './modules/conversations/text-coach.js';
 import type { PushSender } from './modules/notifications/push.js';
 
 /** Everything a request handler may need. Built once in server.ts, replaced with fakes in tests. */
@@ -24,5 +25,7 @@ export interface Deps {
   answerScorer: AnswerScorer;
   /** Push notifications (FCM in production, the log in development, a fake in tests). */
   push: PushSender;
+  /** Writes the coach's text-chat replies (Claude in production, a fake in tests). */
+  textCoach: TextCoach;
   now: () => Date;
 }

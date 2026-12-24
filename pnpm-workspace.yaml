@@ -11,3 +11,10 @@ ignoredBuiltDependencies:
   - onnxruntime-node # CPU binaries ship in the package; the script only fetches GPU builds
   - protobufjs # version check only
   - sharp
+
+# Security patches for sub-dependencies (see docs/SECURITY_REVIEW.md). Each is a compatible
+# minor or patch bump; remove an entry once the parent package ships the fix itself.
+overrides:
+  '@firebase/firestore>@grpc/grpc-js': ^1.13.6
+  'onnxruntime-node>adm-zip': ^0.6.1
+  '@livekit/throws-transformer>minimatch': ^11.0.8

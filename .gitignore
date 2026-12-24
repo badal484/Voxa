@@ -25,3 +25,7 @@ apps/mobile/vendor/bundle/
 
 # Redis snapshots from local runs
 dump.rdb
+
+# AI eval reports (may contain model output; regenerate with pnpm eval)
+evals/results/
+loadtest-users.json

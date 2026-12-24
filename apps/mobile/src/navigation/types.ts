@@ -25,6 +25,8 @@ export type RootStackParams = {
   /** A practice conversation, or (with `assessment`) a placement test or check-in. */
   Conversation: { scenarioId: string; assessment?: { kind: AssessmentKind; selfRating?: number } };
   Feedback: { sessionId: string; scenarioId: string };
+  /** The same coach, typed: for when the learner can't speak right now. */
+  TextChat: { scenarioId: string };
   PlacementIntro: { kind: AssessmentKind };
   AssessmentResult: { assessmentId: string };
   Memories: undefined;

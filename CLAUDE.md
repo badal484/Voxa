@@ -7,7 +7,8 @@ Read `docs/ARCHITECTURE.md` before structural changes and `docs/ROADMAP.md` for 
 - `packages/shared`: Zod schemas for every API request/response, error codes, design tokens. The API and the app both import it, so change contracts here first. It builds to `dist/` (`pnpm --filter @voxa/shared build`; also runs on install).
 - `packages/learning-engine`: pure TypeScript teaching logic (skill graph, IRT placement, mastery, FSRS reviews, planner). No I/O; the API persists its state. Change teaching rules here, with tests in `test/engine.test.ts`.
 - `apps/api`: modular monolith. Each feature is a folder in `src/modules/<name>/` with `*.routes.ts` (HTTP, validation) and `*.service.ts` (logic). Services receive `Deps` from `src/container.ts`; never import infrastructure singletons directly.
-- `apps/agent`: voice agent worker (LiveKit Agents, Deepgram, Cartesia, Claude). No database access: it talks to the API's `/internal/v1` endpoints. Prompts live in `src/prompt.ts`.
+- `packages/coach`: the coach's instructions (voice and text rules, per-session brief), shared by the agent and the API's text chat. Change the coach's behaviour here, then run the evals (`docs/EVALS.md`).
+- `apps/agent`: voice agent worker (LiveKit Agents, Deepgram, Cartesia, Claude). No database access: it talks to the API's `/internal/v1` endpoints. Its prompt comes from `@voxa/coach`.
 - `apps/admin`: admin panel (React 19, Vite, Tailwind, TanStack Query). Talks only to `/admin/v1`; permissions come from `@voxa/shared` `ADMIN_ROLES` and are enforced by the API, the UI only hides what a role cannot use.
 - `apps/mobile`: React Native CLI app. `src/features/<area>/` for screens, `src/components/` for shared UI, `src/stores/` (Zustand), `src/services/api/` (the only place that calls the API).
 
@@ -21,6 +22,7 @@ Read `docs/ARCHITECTURE.md` before structural changes and `docs/ROADMAP.md` for 
 - Secrets only in environment variables; `.env` is gitignored, keep `.env.example` current. `loadEnv` refuses example secrets in production.
 - Mobile UI: colours, spacing, radii and fonts come from `src/theme` (design tokens), never literals in screens except brand colours in the splash. All copy in `src/i18n/en.ts`. Every pressable needs an accessibility role and label. Animations must respect Reduce Motion (`useReducedMotion`).
 - Reanimated shared values in event handlers: use `sv.set(...)`, not `sv.value =` (React Compiler lint).
+- Any change to a prompt, model or effort level: run the affected eval suite 3 times before and after (`pnpm --filter @voxa/api eval -- --suite <name> --repeat 3`; billed).
 - Keep the refresh token only in Keychain (`services/auth/keychainTokenStore.ts`); access tokens stay in memory.
 
 ## Checks before committing

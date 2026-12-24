@@ -138,6 +138,14 @@ export function ConversationScreen({ route, navigation }: Props) {
     setPhase('error');
   }, []);
 
+  // Level tests are spoken only; practice conversations can continue as a text chat.
+  const typeInstead = kind
+    ? undefined
+    : {
+        label: en.textChat.typeInstead,
+        onPress: () => navigation.replace('TextChat', { scenarioId }),
+      };
+
   if (phase === 'micDenied') {
     return (
       <Notice
@@ -148,6 +156,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           onPress: () => void Linking.openSettings(),
         }}
         secondary={{ label: en.conversation.close, onPress: () => navigation.goBack() }}
+        alt={typeInstead}
       />
     );
   }
@@ -158,6 +167,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         body={error ?? en.conversation.coachUnavailableBody}
         primary={{ label: en.conversation.tryAgain, onPress: retry }}
         secondary={{ label: en.conversation.close, onPress: () => navigation.goBack() }}
+        alt={typeInstead}
       />
     );
   }
@@ -465,11 +475,14 @@ function Notice({
   body,
   primary,
   secondary,
+  alt,
 }: {
   title: string;
   body: string;
   primary: { label: string; onPress: () => void };
   secondary: { label: string; onPress: () => void };
+  /** Another way to keep practising (typing), when there is one. */
+  alt?: { label: string; onPress: () => void };
 }) {
   return (
     <SafeAreaView style={[styles.root, styles.notice]}>
@@ -482,6 +495,7 @@ function Notice({
       </Text>
       <View style={styles.noticeButtons}>
         <Button label={primary.label} onPress={primary.onPress} />
+        {alt ? <Button kind="secondary" label={alt.label} onPress={alt.onPress} /> : null}
         <Button kind="ghost" label={secondary.label} onPress={secondary.onPress} />
       </View>
     </SafeAreaView>

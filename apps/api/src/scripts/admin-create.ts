@@ -11,6 +11,8 @@ import { adminAuditLog, adminUsers } from '../db/schema.js';
 import { newId } from '../lib/ids.js';
 
 const { values } = parseArgs({
+  // pnpm forwards the `--` separator itself; drop it so the flags after it are read.
+  args: process.argv.slice(2).filter((a) => a !== '--'),
   options: {
     email: { type: 'string' },
     name: { type: 'string' },

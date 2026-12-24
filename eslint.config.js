@@ -28,6 +28,11 @@ export default tseslint.config(
     },
   },
   {
+    // Command-line tools that report to the terminal.
+    files: ['apps/api/evals/**/*.ts', 'apps/api/loadtest/**/*.ts'],
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['apps/api/**/*.ts', 'packages/shared/**/*.ts'],
     languageOptions: { globals: globals.node },
   },

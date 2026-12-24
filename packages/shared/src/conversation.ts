@@ -25,6 +25,11 @@ export const CORRECTION_CATEGORIES = [
 export const correctionCategorySchema = z.enum(CORRECTION_CATEGORIES);
 export type CorrectionCategory = z.infer<typeof correctionCategorySchema>;
 
+/** Voice is the product; text chat is the fallback when the learner can't speak right now. */
+export const CONVERSATION_MODES = ['voice', 'text'] as const;
+export const conversationModeSchema = z.enum(CONVERSATION_MODES);
+export type ConversationMode = z.infer<typeof conversationModeSchema>;
+
 /** POST /v1/conversations */
 export const createConversationBodySchema = z.object({ scenarioId: z.enum(SCENARIO_IDS) }).strict();
 export type CreateConversationBody = z.infer<typeof createConversationBodySchema>;
@@ -53,6 +58,7 @@ export type Correction = z.infer<typeof correctionSchema>;
 export const conversationSummarySchema = z.object({
   id: z.string(),
   scenarioId: z.string(),
+  mode: conversationModeSchema,
   status: conversationStatusSchema,
   feedbackStatus: feedbackStatusSchema,
   startedAt: z.string().nullable(),
@@ -70,6 +76,26 @@ export const transcriptTurnSchema = z.object({
   interrupted: z.boolean().optional(),
 });
 export type TranscriptTurn = z.infer<typeof transcriptTurnSchema>;
+
+// ---- Text chat (POST /v1/conversations/text, /:id/messages, /:id/end) ----
+
+/** Same scenarios as voice conversations; level tests are spoken only. */
+export const createTextConversationBodySchema = createConversationBodySchema;
+
+export const sendTextMessageBodySchema = z
+  .object({ text: z.string().trim().min(1).max(1000) })
+  .strict();
+export type SendTextMessageBody = z.infer<typeof sendTextMessageBodySchema>;
+
+export const textConversationSchema = z.object({
+  sessionId: z.string(),
+  status: conversationStatusSchema,
+  maxMinutes: z.number().int(),
+  /** After this the chat ends and feedback is prepared. */
+  endsAt: z.string(),
+  turns: z.array(transcriptTurnSchema),
+});
+export type TextConversation = z.infer<typeof textConversationSchema>;
 
 export const conversationDetailSchema = conversationSummarySchema.extend({
   /** What went well, written to the learner. Null until feedback is ready. */

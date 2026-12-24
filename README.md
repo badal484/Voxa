@@ -27,6 +27,8 @@ apps/
   admin/      Admin panel (React + Vite)
 packages/
   shared/     API contracts (Zod), design tokens, CEFR helpers: used by api and mobile
+  coach/      The coach's instructions, shared by the voice agent and text chat
+  learning-engine/  Teaching logic: skill graph, placement, mastery, reviews, planner
 docs/         Architecture, decisions, roadmap, product specs
 ```
 
@@ -114,6 +116,12 @@ pnpm --filter @voxa/admin dev
 
 Open http://localhost:5173, sign in with the emailed code (printed in the worker log in development), and scan the QR code with an authenticator app. Admins need it at every sign-in.
 
+### Quality, load and launch
+
+- AI evals (billed, opt-in): `pnpm --filter @voxa/api eval`. See [docs/EVALS.md](docs/EVALS.md).
+- Load test: `pnpm --filter @voxa/api loadtest`. See [docs/LOAD_TESTING.md](docs/LOAD_TESTING.md).
+- Release, store listing and privacy labels: [docs/launch/](docs/launch/). Security review: [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
+
 ## Checks
 
 ```bash
@@ -124,21 +132,24 @@ API tests need Postgres and Redis running (`pnpm db:up`). They use the `voxa_tes
 
 ## API at a glance
 
-| Method | Path                            | Purpose                                  |
-| ------ | ------------------------------- | ---------------------------------------- |
-| POST   | `/v1/auth/email/request-code`   | Email a 6-digit sign-in code             |
-| POST   | `/v1/auth/email/verify`         | Exchange the code for tokens             |
-| POST   | `/v1/auth/refresh`              | Rotate the refresh token                 |
-| POST   | `/v1/auth/logout`               | Revoke the session                       |
-| GET    | `/v1/me`                        | Current user and learner profile         |
-| PATCH  | `/v1/me/profile`                | Update profile, complete onboarding      |
-| DELETE | `/v1/me`                        | Schedule account deletion (30-day grace) |
-| GET    | `/v1/billing`                   | Plan, status and today's minutes         |
-| POST   | `/v1/billing/refresh`           | Re-check the store after a purchase      |
-| POST   | `/v1/billing/redeem`            | Redeem a promo code                      |
-| GET    | `/v1/offers/active`             | The learner's current offer, if any      |
-| GET    | `/v1/notifications/inbox`       | Last 30 days of messages                 |
-| PUT    | `/v1/notifications/preferences` | Categories, reminder time, consent       |
-| POST   | `/webhooks/revenuecat`          | RevenueCat events                        |
-| ANY    | `/admin/v1/*`                   | Admin panel API (code + TOTP sessions)   |
-| GET    | `/health/live`, `/health/ready` | Liveness and readiness                   |
+| Method | Path                             | Purpose                                  |
+| ------ | -------------------------------- | ---------------------------------------- |
+| POST   | `/v1/auth/email/request-code`    | Email a 6-digit sign-in code             |
+| POST   | `/v1/auth/email/verify`          | Exchange the code for tokens             |
+| POST   | `/v1/auth/refresh`               | Rotate the refresh token                 |
+| POST   | `/v1/auth/logout`                | Revoke the session                       |
+| GET    | `/v1/me`                         | Current user and learner profile         |
+| PATCH  | `/v1/me/profile`                 | Update profile, complete onboarding      |
+| DELETE | `/v1/me`                         | Schedule account deletion (30-day grace) |
+| POST   | `/v1/conversations/text`         | Start a text chat (coach writes first)   |
+| POST   | `/v1/conversations/:id/messages` | Send a text-chat message, get the reply  |
+| POST   | `/v1/conversations/:id/end`      | End a text chat and prepare feedback     |
+| GET    | `/v1/billing`                    | Plan, status and today's minutes         |
+| POST   | `/v1/billing/refresh`            | Re-check the store after a purchase      |
+| POST   | `/v1/billing/redeem`             | Redeem a promo code                      |
+| GET    | `/v1/offers/active`              | The learner's current offer, if any      |
+| GET    | `/v1/notifications/inbox`        | Last 30 days of messages                 |
+| PUT    | `/v1/notifications/preferences`  | Categories, reminder time, consent       |
+| POST   | `/webhooks/revenuecat`           | RevenueCat events                        |
+| ANY    | `/admin/v1/*`                    | Admin panel API (code + TOTP sessions)   |
+| GET    | `/health/live`, `/health/ready`  | Liveness and readiness                   |

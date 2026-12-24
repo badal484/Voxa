@@ -20,6 +20,7 @@ import { FeedbackService } from './modules/feedback/feedback.service.js';
 import { AssessmentsService } from './modules/assessments/assessments.service.js';
 import { fallbackScore } from './modules/assessments/scorer.js';
 import { LearningService } from './modules/learning/learning.service.js';
+import { ConversationsService } from './modules/conversations/conversations.service.js';
 import { CampaignsService } from './modules/admin/campaigns.service.js';
 import { JourneyRunner } from './modules/notifications/journeys.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
@@ -51,6 +52,22 @@ const staleAssessments = new AssessmentsService(
   },
   null,
   learning,
+);
+
+// Closes idle text chats through the normal end-of-session path (which queues feedback).
+const feedbackQueue = new Queue<FeedbackJob>(QUEUE_NAMES.feedback, { connection });
+const textChats = new ConversationsService(
+  {
+    db: database.db,
+    env,
+    now: () => new Date(),
+    enqueueFeedback: async (sessionId, requestId) => {
+      await feedbackQueue.add('analyse', { sessionId, requestId }, { jobId: sessionId });
+    },
+  },
+  learning,
+  // Never opens sessions, so the allowance is never asked for.
+  { allowance: async () => ({ plan: 'free', minutes: 0 }) },
 );
 
 // Post-session feedback: Claude reads the transcript, picks the 3 most useful fixes and
@@ -168,6 +185,7 @@ const maintenanceWorker = new Worker(
       .where(
         and(
           eq(conversationSessions.status, 'active'),
+          eq(conversationSessions.mode, 'voice'),
           lt(
             conversationSessions.startedAt,
             new Date(Date.now() - (env.CONVERSATION_MAX_MINUTES + 15) * 60_000),
@@ -175,6 +193,8 @@ const maintenanceWorker = new Worker(
         ),
       )
       .returning({ id: conversationSessions.id });
+    // Text chats left open: finish them so the learner still gets feedback.
+    const idleText = await textChats.closeIdleText();
     // Tests whose session ended without the agent reporting: finish or abandon them.
     const tests = await staleAssessments.closeStale(
       new Date(Date.now() - (env.CONVERSATION_MAX_MINUTES + 15) * 60_000),
@@ -186,6 +206,7 @@ const maintenanceWorker = new Worker(
         tokens: tokens.length,
         abandoned: abandoned.length,
         stuck: stuck.length,
+        idleText,
       },
       'cleanup done',
     );
@@ -205,6 +226,7 @@ async function shutdown() {
     maintenanceWorker.close(),
     campaignWorker.close(),
     maintenanceQueue.close(),
+    feedbackQueue.close(),
   ]);
   await database.close();
   process.exit(0);

@@ -1,0 +1,79 @@
+# Privacy labels (App Store) and Data safety (Google Play)
+
+What Voxa collects, as the code stands. Re-check this before every release that touches data: a wrong label can get the app pulled. Have the privacy policy say the same thing.
+
+## What the app collects and why
+
+| Data                                                                                            | Where it comes from                        | Kept                                                                                 | Used for                                                                 |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Email address                                                                                   | Sign-in                                    | Until account deletion                                                               | Account, sign-in codes, account emails                                   |
+| Display name (optional)                                                                         | Onboarding                                 | Until deletion                                                                       | The coach uses it in conversation                                        |
+| Age band, first language, goal, job title (optional), daily minutes, coach and correction style | Onboarding and profile                     | Until deletion                                                                       | Personalising lessons; teen mode                                         |
+| Voice audio                                                                                     | Microphone during a call                   | **Not stored by Voxa.** Streamed live to speech-to-text and through the media server | Understanding what the learner says                                      |
+| Conversation transcripts and text-chat messages                                                 | Calls and text chat                        | Until deletion                                                                       | Feedback, review cards, progress, the learner's history                  |
+| Corrections, skill progress, review cards, scores, CEFR level                                   | Created by Voxa                            | Until deletion                                                                       | Teaching and progress                                                    |
+| Coach memories ("Has an interview on Friday")                                                   | Created from conversations                 | Until the learner erases them or deletes the account                                 | Personal follow-ups; shown and erasable in the app                       |
+| Purchase history and subscription status                                                        | App Store / Google Play through RevenueCat | Until deletion (raw store events kept as purchase records)                           | Access to paid plans                                                     |
+| Push token, time zone, locale, app version, device name                                         | The device                                 | Until sign-out or deletion                                                           | Reminders at local times; account security (which devices are signed in) |
+| IP address                                                                                      | Every request                              | Short-lived in rate limits and server logs                                           | Security and abuse limits                                                |
+
+Not collected: location, contacts, photos, health data, advertising identifiers, analytics or crash-reporting SDKs. Nothing is used for tracking or advertising, and nothing is sold.
+
+**Service providers** process data for Voxa and are not "sharing" under either store's rules:
+
+- Anthropic (Claude) for coaching, feedback and scoring
+- Deepgram for speech-to-text
+- Cartesia for text-to-speech
+- LiveKit for the media server
+- RevenueCat for purchases
+- Firebase Cloud Messaging for push
+- Resend for email
+- the hosting provider
+
+Before launch:
+
+- Check each provider's data-retention settings. Turn off training on customer data and keep retention as short as each allows, especially for audio.
+- List the providers in the privacy policy.
+
+## App Store privacy label
+
+**Data used to track you:** none.
+
+**Data linked to you** (all for _App Functionality_; also _Product Personalization_ where noted):
+
+| Apple category | Data type           | Notes                                                                                                                                                    |
+| -------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contact Info   | Email Address       | Sign-in                                                                                                                                                  |
+| Contact Info   | Name                | Optional display name                                                                                                                                    |
+| User Content   | Audio Data          | Streamed for transcription, not stored. Apple counts data sent off the device as collected unless it's handled only in real time; declare it to be safe. |
+| User Content   | Other User Content  | Transcripts, text-chat messages, coach memories. Also Product Personalization.                                                                           |
+| Purchases      | Purchase History    | Subscription status                                                                                                                                      |
+| Identifiers    | User ID             | Account id                                                                                                                                               |
+| Usage Data     | Product Interaction | Practice history, streaks and progress. Also Product Personalization.                                                                                    |
+| Other Data     | Other Data Types    | Age band, first language, goal, job title                                                                                                                |
+
+**Data not linked to you:** none declared. IP addresses are used only for security limits and short-lived logs, which Apple's guidance treats as not needing a label when not used for other purposes. Confirm against the current guidance.
+
+## Google Play Data safety
+
+- **Data shared with third parties:** No (service providers are excluded).
+- **Data collected:** Yes.
+- **Encrypted in transit:** Yes (HTTPS and secure WebRTC).
+- **Users can request deletion:** Yes, in the app (Profile → Delete account), with a 30-day grace period. Add the web deletion link Play requires.
+
+| Play category       | Data type                                            | Collected | Ephemeral                       | Required                | Purpose                               |
+| ------------------- | ---------------------------------------------------- | --------- | ------------------------------- | ----------------------- | ------------------------------------- |
+| Personal info       | Email address                                        | Yes       | No                              | Required                | Account management, App functionality |
+| Personal info       | Name                                                 | Yes       | No                              | Optional                | App functionality, Personalization    |
+| Personal info       | Other info (age band, first language, goal, job)     | Yes       | No                              | Required (job optional) | Personalization                       |
+| Audio               | Voice or sound recordings                            | Yes       | **Yes**, processed in real time | Required for calls      | App functionality                     |
+| Messages            | Other in-app messages (text chat)                    | Yes       | No                              | Optional                | App functionality                     |
+| App activity        | Other user-generated content (transcripts, memories) | Yes       | No                              | Required                | App functionality, Personalization    |
+| App activity        | Other actions (practice history, streaks)            | Yes       | No                              | Required                | App functionality, Personalization    |
+| Financial info      | Purchase history                                     | Yes       | No                              | Optional                | App functionality                     |
+| Device or other IDs | Push token                                           | Yes       | No                              | Optional                | App functionality (reminders)         |
+
+## Open questions before launch
+
+- **Under-13 learners.** Onboarding offers an "under 13" age band, but there is no verifiable parental consent. COPPA (US) and GDPR's child-consent rules (EU) don't allow that. Either remove the band (and turn away under-13s), or build parental consent and a stricter teen-and-child mode first. Decide this before submitting.
+- **Teen mode** limits topics and offers. Keep the store age rating consistent with allowing 13–17-year-olds.

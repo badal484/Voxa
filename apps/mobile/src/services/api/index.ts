@@ -22,6 +22,7 @@ import type {
   NotificationPreferences,
   RedeemCodeResponse,
   RegisterDeviceBody,
+  TextConversation,
   UpdatePreferencesBody,
 } from '@voxa/shared';
 import { Platform } from 'react-native';
@@ -95,6 +96,22 @@ export const api = {
   memories: () => apiClient.request<{ items: Memory[] }>('/v1/memories'),
   forgetMemory: (id: string) => apiClient.request<void>(`/v1/memories/${id}`, { method: 'DELETE' }),
   forgetAllMemories: () => apiClient.request<void>('/v1/memories', { method: 'DELETE' }),
+  // Text chat (when the learner can't speak)
+  openTextChat: (scenarioId: string) =>
+    apiClient.request<TextConversation>('/v1/conversations/text', {
+      method: 'POST',
+      body: { scenarioId },
+    }),
+  sendTextMessage: (id: string, text: string) =>
+    apiClient.request<TextConversation>(`/v1/conversations/${id}/messages`, {
+      method: 'POST',
+      body: { text },
+    }),
+  endTextChat: (id: string) =>
+    apiClient.request<{ queued: boolean }>(`/v1/conversations/${id}/end`, {
+      method: 'POST',
+      body: {},
+    }),
   // Plans and purchases
   billing: () => apiClient.request<Entitlement>('/v1/billing'),
   /** After a purchase or restore: asks the server to check the store now. */

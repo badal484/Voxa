@@ -122,6 +122,8 @@ export const conversationStatus = pgEnum('conversation_status', [
   'failed',
   'abandoned',
 ]);
+export const conversationMode = pgEnum('conversation_mode', ['voice', 'text']);
+
 export const feedbackStatus = pgEnum('feedback_status', [
   'pending',
   'processing',
@@ -150,7 +152,7 @@ export interface SessionStats {
   wordsPerMinute: number | null;
 }
 
-/** One voice conversation. The transcript is stored inline (small: under ~50 KB for 15 minutes). */
+/** One conversation (voice, or text chat as a fallback). The transcript is stored inline (small: under ~50 KB for 15 minutes). */
 export const conversationSessions = pgTable(
   'conversation_sessions',
   {
@@ -159,6 +161,7 @@ export const conversationSessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     scenarioId: varchar('scenario_id', { length: 64 }).notNull(),
+    mode: conversationMode('mode').notNull().default('voice'),
     status: conversationStatus('status').notNull().default('created'),
     roomName: varchar('room_name', { length: 80 }).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }),

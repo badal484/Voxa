@@ -13,7 +13,7 @@ import {
   type ReplyStream,
 } from '../src/claude-reply.js';
 import { loadConfig } from '../src/config.js';
-import { COACH_RULES, sessionBrief } from '../src/prompt.js';
+import { COACH_RULES, sessionBrief } from '@voxa/coach';
 import { endReasonFor, TranscriptRecorder } from '../src/transcript.js';
 import {
   AssessmentRunner,

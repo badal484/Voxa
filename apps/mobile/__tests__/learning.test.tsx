@@ -42,6 +42,10 @@ function renderWithQuery(ui: React.ReactElement) {
 beforeEach(() => {
   jest.restoreAllMocks();
   mockNavigate.mockReset();
+  // Home also shows the inbox bell, minutes left and any offer: keep those quiet here.
+  jest.spyOn(api, 'inbox').mockResolvedValue({ items: [], unread: 0 });
+  jest.spyOn(api, 'billing').mockRejectedValue(new Error('not in this test'));
+  jest.spyOn(api, 'activeOffer').mockResolvedValue({ offer: null });
   useSession.setState({
     status: 'signedIn',
     me: {

@@ -8,6 +8,7 @@ import type { EmailMessage } from '../src/infra/mailer.js';
 import { RateLimiter } from '../src/infra/rate-limit.js';
 import { createRedis, type Redis } from '../src/infra/redis.js';
 import type { AnswerScore, ScoreInput } from '../src/modules/assessments/scorer.js';
+import type { TextCoachInput } from '../src/modules/conversations/text-coach.js';
 import type { PushMessage, PushResult } from '../src/modules/notifications/push.js';
 
 export interface TestContext {
@@ -23,6 +24,8 @@ export interface TestContext {
   scorer: { fn: (input: ScoreInput) => AnswerScore | Promise<AnswerScore>; calls: ScoreInput[] };
   /** Pushes "sent" in this test; set `dead` to tokens the fake provider reports as uninstalled. */
   pushes: { sent: { tokens: string[]; message: PushMessage }[]; dead: Set<string> };
+  /** The fake text coach: set `fn` to change replies (throw to simulate an outage). */
+  coach: { fn: (input: TextCoachInput) => string | Promise<string>; calls: TextCoachInput[] };
   close: () => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -71,6 +74,10 @@ export async function createTestContext(
     calls: [],
   };
   const pushes: TestContext['pushes'] = { sent: [], dead: new Set() };
+  const coach: TestContext['coach'] = {
+    fn: ({ turns }) => (turns.length === 0 ? 'Hi! How was your day?' : `Reply ${turns.length}`),
+    calls: [],
+  };
   const deps: Deps = {
     env,
     logger: pino({ level: 'silent' }),
@@ -96,6 +103,12 @@ export async function createTestContext(
         }));
       },
     },
+    textCoach: {
+      reply: async (input) => {
+        coach.calls.push(input);
+        return coach.fn(input);
+      },
+    },
     now: () => clock.now,
   };
   return {
@@ -107,7 +120,11 @@ export async function createTestContext(
     scorer,
     pushes,
     campaignJobs,
+    coach,
     async reset() {
+      coach.calls.length = 0;
+      coach.fn = ({ turns }) =>
+        turns.length === 0 ? 'Hi! How was your day?' : `Reply ${turns.length}`;
       pushes.sent.length = 0;
       pushes.dead.clear();
       emails.length = 0;

@@ -57,6 +57,9 @@ const envSchema = z
     // Scores each spoken placement answer while the learner waits: keep effort low for speed.
     ASSESSMENT_MODEL: z.string().min(1).default('claude-opus-5-6'),
     ASSESSMENT_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
+    // Text chat (fallback when the learner can't speak). The learner waits for each reply.
+    TEXT_COACH_MODEL: z.string().min(1).default('claude-opus-5-6'),
+    TEXT_COACH_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
 
     // Billing (RevenueCat). The webhook's Authorization header must equal this value exactly.
     REVENUECAT_WEBHOOK_AUTH: z.string().min(16).optional(),

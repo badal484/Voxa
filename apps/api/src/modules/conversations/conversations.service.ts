@@ -6,8 +6,9 @@ import {
   type ConversationDetail,
   type ConversationSummary,
   type CreateConversationResponse,
+  type TextConversation,
 } from '@voxa/shared';
-import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { Deps } from '../../container.js';
 import {
   conversationSessions,
@@ -20,14 +21,24 @@ import type { BillingService } from '../billing/billing.service.js';
 import type { LearningService } from '../learning/learning.service.js';
 import { AppError } from '../../lib/errors.js';
 import { newId } from '../../lib/ids.js';
+import type { TextCoach } from './text-coach.js';
 import { cleanTranscript, hasEnoughSpeech, transcriptStats } from './transcript.js';
 
 const TEEN_BANDS = new Set(['under_13', '13_17']);
+/** A text chat is long enough at this many learner messages. */
+export const TEXT_MAX_LEARNER_TURNS = 60;
+/** A text chat nobody wrote in for this long is closed (and gets feedback if long enough). */
+export const TEXT_IDLE_MINUTES = 20;
+
+type ServiceDeps = Pick<Deps, 'db' | 'env' | 'now' | 'enqueueFeedback'> & {
+  textCoach?: TextCoach;
+};
 
 function toSummary(s: ConversationSessionRow): ConversationSummary {
   return {
     id: s.id,
     scenarioId: s.scenarioId,
+    mode: s.mode,
     status: s.status,
     feedbackStatus: s.feedbackStatus,
     startedAt: s.startedAt?.toISOString() ?? null,
@@ -47,8 +58,8 @@ export class ConversationsService {
   private assessments: AssessmentHooks | null = null;
 
   constructor(
-    private readonly deps: Deps,
-    private readonly learning: LearningService,
+    private readonly deps: ServiceDeps,
+    private readonly learning: Pick<LearningService, 'coachContext'>,
     private readonly billing: Pick<BillingService, 'allowance'>,
   ) {}
 
@@ -66,6 +77,32 @@ export class ConversationsService {
 
   /** Any voice session (a conversation, or a placement test or check-in). */
   async openSession(userId: string, scenarioId: string): Promise<CreateConversationResponse> {
+    const { db, env, now } = this.deps;
+    const { profile, maxMinutes } = await this.prepare(userId, scenarioId);
+
+    const id = newId();
+    const roomName = `conv_${id}`;
+    await db
+      .insert(conversationSessions)
+      .values({ id, userId, scenarioId, roomName, maxMinutes, createdAt: now() });
+
+    const token = await createRoomToken(env, {
+      sessionId: id,
+      roomName,
+      userId,
+      displayName: profile.displayName,
+    });
+    return {
+      sessionId: id,
+      livekitUrl: env.LIVEKIT_URL,
+      token,
+      tokenExpiresAt: new Date(now().getTime() + ROOM_TOKEN_TTL_SECONDS * 1000).toISOString(),
+      maxMinutes,
+    };
+  }
+
+  /** Checks shared by voice and text: profile done, daily limits, plan minutes. */
+  private async prepare(userId: string, scenarioId: string) {
     const { db, env, now } = this.deps;
 
     const [profile] = await db
@@ -107,26 +144,179 @@ export class ConversationsService {
       .where(
         and(eq(conversationSessions.userId, userId), eq(conversationSessions.status, 'created')),
       );
+    return { profile, maxMinutes };
+  }
 
-    const id = newId();
-    const roomName = `conv_${id}`;
-    await db
-      .insert(conversationSessions)
-      .values({ id, userId, scenarioId, roomName, maxMinutes, createdAt: now() });
+  // ---- Text chat: the same coach, typed, for when the learner can't speak ----
 
-    const token = await createRoomToken(env, {
-      sessionId: id,
-      roomName,
-      userId,
-      displayName: profile.displayName,
-    });
+  private textCoach(): TextCoach {
+    if (!this.deps.textCoach)
+      throw new AppError('SERVICE_UNAVAILABLE', 'Text chat is not available');
+    return this.deps.textCoach;
+  }
+
+  private toText(s: ConversationSessionRow): TextConversation {
+    const started = s.startedAt ?? s.createdAt;
+    const minutes = s.maxMinutes ?? this.deps.env.CONVERSATION_MAX_MINUTES;
     return {
-      sessionId: id,
-      livekitUrl: env.LIVEKIT_URL,
-      token,
-      tokenExpiresAt: new Date(now().getTime() + ROOM_TOKEN_TTL_SECONDS * 1000).toISOString(),
-      maxMinutes,
+      sessionId: s.id,
+      status: s.status,
+      maxMinutes: minutes,
+      endsAt: new Date(started.getTime() + minutes * 60_000).toISOString(),
+      turns: s.transcript ?? [],
     };
+  }
+
+  /** Opens a text chat; the coach writes the first message. */
+  async openText(userId: string, scenarioId: string): Promise<TextConversation> {
+    const { db, now } = this.deps;
+    const scenario = findScenario(scenarioId);
+    if (!scenario) throw new AppError('NOT_FOUND', 'That conversation is not available');
+    const coach = this.textCoach();
+    const { maxMinutes } = await this.prepare(userId, scenarioId);
+    const id = newId();
+    const startedAt = now();
+    await db.insert(conversationSessions).values({
+      id,
+      userId,
+      scenarioId,
+      mode: 'text',
+      roomName: `text_${id}`,
+      maxMinutes,
+      createdAt: startedAt,
+    });
+    const context = await this.agentContext(id); // marks it active
+    let opener: string;
+    try {
+      opener = await coach.reply({ context, scenario, turns: [] });
+    } catch {
+      await db
+        .update(conversationSessions)
+        .set({ status: 'failed', feedbackStatus: 'skipped', endedReason: 'agent_error' })
+        .where(eq(conversationSessions.id, id));
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        "The coach can't chat right now. Please try again.",
+      );
+    }
+    const [row] = await db
+      .update(conversationSessions)
+      .set({ transcript: [{ role: 'coach', text: opener, atMs: 0 }] })
+      .where(eq(conversationSessions.id, id))
+      .returning();
+    return this.toText(row!);
+  }
+
+  private async ownText(userId: string, sessionId: string): Promise<ConversationSessionRow> {
+    const [s] = await this.deps.db
+      .select()
+      .from(conversationSessions)
+      .where(
+        and(
+          eq(conversationSessions.id, sessionId),
+          eq(conversationSessions.userId, userId),
+          eq(conversationSessions.mode, 'text'),
+        ),
+      );
+    if (!s) throw new AppError('NOT_FOUND', 'Conversation not found');
+    return s;
+  }
+
+  /**
+   * The learner's message and the coach's reply, saved together. Two messages at once can't
+   * both land: the save only succeeds if nobody else changed the chat meanwhile.
+   */
+  async sendText(userId: string, sessionId: string, text: string): Promise<TextConversation> {
+    const { db, now } = this.deps;
+    const s = await this.ownText(userId, sessionId);
+    if (s.status !== 'active') throw new AppError('CONFLICT', 'This chat has ended');
+    const view = this.toText(s);
+    if (now() >= new Date(view.endsAt)) {
+      await this.complete(s.id, this.completion(s, 'time_limit'));
+      throw new AppError('CONFLICT', "Time's up for this chat. Your feedback is on its way.");
+    }
+    const turns = s.transcript ?? [];
+    if (turns.filter((t) => t.role === 'learner').length >= TEXT_MAX_LEARNER_TURNS) {
+      throw new AppError('CONFLICT', 'This chat is long enough. End it to see your feedback.');
+    }
+    const started = (s.startedAt ?? s.createdAt).getTime();
+    const withLearner = [
+      ...turns,
+      { role: 'learner' as const, text, atMs: now().getTime() - started },
+    ];
+    const scenario = findScenario(s.scenarioId)!;
+    let reply: string;
+    try {
+      reply = await this.textCoach().reply({
+        context: await this.agentContext(s.id),
+        scenario,
+        turns: withLearner,
+      });
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw new AppError('SERVICE_UNAVAILABLE', "The coach didn't answer. Please send it again.");
+    }
+    const next = [
+      ...withLearner,
+      { role: 'coach' as const, text: reply, atMs: now().getTime() - started },
+    ];
+    const [row] = await db
+      .update(conversationSessions)
+      .set({ transcript: next })
+      .where(
+        and(
+          eq(conversationSessions.id, s.id),
+          eq(conversationSessions.status, 'active'),
+          sql`coalesce(jsonb_array_length(${conversationSessions.transcript}), 0) = ${turns.length}`,
+        ),
+      )
+      .returning();
+    if (!row) throw new AppError('CONFLICT', 'Send one message at a time');
+    return this.toText(row);
+  }
+
+  /** The learner ends the chat: feedback is prepared like after a call. */
+  async endText(userId: string, sessionId: string): Promise<{ queued: boolean }> {
+    const s = await this.ownText(userId, sessionId);
+    return this.complete(s.id, this.completion(s, 'learner_ended'));
+  }
+
+  async getText(userId: string, sessionId: string): Promise<TextConversation> {
+    return this.toText(await this.ownText(userId, sessionId));
+  }
+
+  private completion(
+    s: ConversationSessionRow,
+    endedReason: CompleteSessionBody['endedReason'],
+  ): CompleteSessionBody {
+    const turns = s.transcript ?? [];
+    const started = s.startedAt ?? s.createdAt;
+    const lastAt = turns.at(-1)?.atMs ?? 0;
+    return {
+      endedReason,
+      transcript: turns,
+      startedAt: started.toISOString(),
+      endedAt: new Date(started.getTime() + lastAt).toISOString(),
+    };
+  }
+
+  /** Worker: closes text chats nobody wrote in for a while (or past their time). */
+  async closeIdleText(): Promise<number> {
+    const { db, now } = this.deps;
+    const idleSince = new Date(now().getTime() - TEXT_IDLE_MINUTES * 60_000);
+    const rows = await db
+      .select()
+      .from(conversationSessions)
+      .where(
+        and(
+          eq(conversationSessions.mode, 'text'),
+          eq(conversationSessions.status, 'active'),
+          lt(conversationSessions.updatedAt, idleSince),
+        ),
+      )
+      .limit(500);
+    for (const s of rows) await this.complete(s.id, this.completion(s, 'idle'));
+    return rows.length;
   }
 
   async list(userId: string, limit: number): Promise<ConversationSummary[]> {
@@ -256,7 +446,8 @@ export class ConversationsService {
       Math.round((endedAt.getTime() - startedAt.getTime()) / 1000),
     );
     const transcript = cleanTranscript(body.transcript);
-    const stats = transcriptStats(transcript, durationSeconds);
+    // Typing speed says nothing about speaking: text chats get no words-per-minute.
+    const stats = transcriptStats(transcript, s.mode === 'text' ? null : durationSeconds);
     const enough = hasEnoughSpeech(stats);
     const failed = body.endedReason === 'agent_error' && !enough;
 

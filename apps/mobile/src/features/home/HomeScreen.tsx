@@ -151,6 +151,22 @@ export function HomeScreen() {
               style={{ marginTop: spacing.xs }}
               testID="today-start"
             />
+            {plan?.action.kind === 'conversation' ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={en.textChat.cantTalk}
+                testID="today-type"
+                onPress={() => {
+                  const a = plan.action;
+                  if (a.kind === 'conversation')
+                    navigation.navigate('TextChat', { scenarioId: a.scenarioId });
+                }}
+              >
+                <Text variant="small" tone="onPrimary" center style={styles.soft}>
+                  {en.textChat.cantTalk}
+                </Text>
+              </Pressable>
+            ) : null}
             {allowance ? (
               <Pressable
                 accessibilityRole="button"

@@ -16,6 +16,7 @@
     "@livekit/agents-plugin-cartesia": "1.12.1",
     "@livekit/agents-plugin-deepgram": "1.12.1",
     "@livekit/agents-plugin-silero": "1.12.1",
+    "@voxa/coach": "workspace:*",
     "@voxa/shared": "workspace:*",
     "pino": "^10.4.0",
     "zod": "^4.6.7"

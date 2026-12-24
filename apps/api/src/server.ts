@@ -9,6 +9,7 @@ import { createQueues } from './infra/queues.js';
 import { createRedis } from './infra/redis.js';
 import { createLogger } from './lib/logger.js';
 import { ClaudeAnswerScorer } from './modules/assessments/scorer.js';
+import { ClaudeTextCoach } from './modules/conversations/text-coach.js';
 import { createPushSender } from './modules/notifications/push.js';
 
 const env = loadEnv();
@@ -44,6 +45,11 @@ const deps: Deps = {
     logger,
   }),
   push: createPushSender(env, logger),
+  textCoach: new ClaudeTextCoach(new Anthropic({ timeout: 30_000, maxRetries: 1 }), {
+    model: env.TEXT_COACH_MODEL,
+    effort: env.TEXT_COACH_EFFORT,
+    logger,
+  }),
   now: () => new Date(),
 };
 
