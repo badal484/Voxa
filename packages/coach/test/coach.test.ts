@@ -15,6 +15,7 @@ const context: AgentContext = {
     cefrLevel: 'B1',
     correctionStyle: 'gentle',
     teenMode: false,
+    childMode: false,
   },
   recentCorrections: [],
   focusSkills: [],
@@ -39,5 +40,20 @@ describe('coach prompt', () => {
     expect(brief).toContain('Name: Priya');
     expect(brief).toContain('gentle style');
     expect(brief).toContain('Has an interview on Friday');
+  });
+
+  it('briefs teens and children differently', () => {
+    const teen = sessionBrief(
+      { ...context, learner: { ...context.learner, teenMode: true } },
+      scenario,
+    );
+    expect(teen).toContain('teenager');
+    const child = sessionBrief(
+      { ...context, learner: { ...context.learner, teenMode: true, childMode: true } },
+      scenario,
+    );
+    expect(child).toContain('child under 13');
+    expect(child).toContain('Never ask for their full name, school, address');
+    expect(child).not.toContain('teenager');
   });
 });

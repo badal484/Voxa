@@ -428,6 +428,55 @@ describe('learning from feedback', () => {
     const progress = (await request(ctx.app).get('/v1/progress').set(auth)).body;
     expect(progress.confidence.recent).toBe(4);
   });
+
+  it('child mode: under-13s can learn, but nothing personal is remembered', async () => {
+    const auth = await onboardedUser(ctx);
+    await request(ctx.app)
+      .patch('/v1/me/profile')
+      .set(auth)
+      .send({ ageBand: 'under_13' })
+      .expect(200);
+    const me = (await request(ctx.app).get('/v1/me').set(auth).expect(200)).body;
+    expect(me).toMatchObject({ teenMode: true, childMode: true });
+
+    const { sessionId } = (
+      await request(ctx.app)
+        .post('/v1/conversations')
+        .set(auth)
+        .send({ scenarioId: 'first_chat' })
+        .expect(201)
+    ).body;
+    expect((await context(sessionId)).body.learner).toMatchObject({
+      teenMode: true,
+      childMode: true,
+    });
+    await request(ctx.app)
+      .post(`/internal/v1/sessions/${sessionId}/complete`)
+      .set(INTERNAL)
+      .send({
+        endedReason: 'learner_left',
+        transcript: [
+          { role: 'coach', text: 'Tell me about yourself.', atMs: 0 },
+          { role: 'learner', text: learnerText, atMs: 3000 },
+          { role: 'coach', text: 'Great, what do you enjoy?', atMs: 9000 },
+          { role: 'learner', text: 'I like finding bugs before the customers do.', atMs: 12000 },
+        ],
+        startedAt: new Date(ctx.clock.now.getTime() - 120_000).toISOString(),
+        endedAt: ctx.clock.now.toISOString(),
+        hintsUsed: 0,
+      })
+      .expect(200);
+    await new FeedbackService(
+      ctx.deps.db,
+      { analyze: async () => analysis },
+      new LearningService(ctx.deps),
+      pino({ level: 'silent' }),
+    ).process(sessionId);
+
+    // The fixes still teach; the personal details are not kept.
+    expect((await request(ctx.app).get('/v1/notebook').set(auth)).body.total).toBe(1);
+    expect((await request(ctx.app).get('/v1/memories').set(auth)).body.items).toEqual([]);
+  });
 });
 
 it('every placement item the API can ask exists in the engine', () => {

@@ -20,5 +20,5 @@ Each message is one Claude call (`TEXT_COACH_MODEL`, low effort, server-side fal
 
 ## Consequences
 
-- Before launch, a person must: decide on under-13s, add the review account allow-list, add crash reporting, book a penetration test, and build the voice load-test client. These are listed in `docs/launch/RELEASE.md`.
+- Before launch, a person must: get legal advice on children's data (see ADR 0008), add the review account allow-list, add crash reporting, book a penetration test, and build the voice load-test client. These are listed in `docs/launch/RELEASE.md`.
 - Every prompt or model change should come with an eval run (3 repeats) before and after.

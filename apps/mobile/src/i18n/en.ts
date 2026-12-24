@@ -18,7 +18,8 @@ export const en = {
   age: {
     title: 'How old are you?',
     subtitle: "This keeps Voxa safe and right for your age. We don't show it to anyone.",
-    under13: 'Under 13, a parent needs to create the account. Parent sign-up is coming soon.',
+    under13:
+      'Under 13: child mode is on. Maya keeps topics kid-friendly, never asks for personal details, remembers nothing personal, and you never see offers. A parent should help set up the account.',
     teen: '13–17: offers and public sharing stay switched off.',
   },
   goal: {

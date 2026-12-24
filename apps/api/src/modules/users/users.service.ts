@@ -1,10 +1,14 @@
 import { eq } from 'drizzle-orm';
-import type { LearnerProfile, Me, UpdateProfileBody } from '@voxa/shared';
+import {
+  isChild,
+  isMinor,
+  type LearnerProfile,
+  type Me,
+  type UpdateProfileBody,
+} from '@voxa/shared';
 import type { Deps } from '../../container.js';
 import { learnerProfiles, users, type LearnerProfileRow, type UserRow } from '../../db/schema.js';
 import { AppError } from '../../lib/errors.js';
-
-const TEEN_BANDS = new Set(['under_13', '13_17']);
 
 function toProfile(p: LearnerProfileRow): LearnerProfile {
   return {
@@ -29,7 +33,8 @@ function toMe(u: UserRow, p: LearnerProfileRow): Me {
     id: u.id,
     email: u.email,
     createdAt: u.createdAt.toISOString(),
-    teenMode: p.ageBand !== null && TEEN_BANDS.has(p.ageBand),
+    teenMode: isMinor(p.ageBand),
+    childMode: isChild(p.ageBand),
     profile: toProfile(p),
   };
 }

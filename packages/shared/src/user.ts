@@ -17,6 +17,12 @@ export const AGE_BANDS = ['under_13', '13_17', '18_24', '25_34', '35_49', '50_pl
 export const ageBandSchema = z.enum(AGE_BANDS);
 export type AgeBand = z.infer<typeof ageBandSchema>;
 
+/** Under 18: teen mode (no offers or marketing, age-appropriate topics). */
+export const isMinor = (band: string | null | undefined): boolean =>
+  band === 'under_13' || band === '13_17';
+/** Under 13: child mode on top of teen mode (child-friendly coach, nothing personal remembered). */
+export const isChild = (band: string | null | undefined): boolean => band === 'under_13';
+
 export const CORRECTION_STYLES = ['gentle', 'balanced', 'strict'] as const;
 export const correctionStyleSchema = z.enum(CORRECTION_STYLES);
 
@@ -51,6 +57,8 @@ export const meSchema = z.object({
   createdAt: z.iso.datetime(),
   /** Derived: under-18 accounts get teen mode (no offers, no public sharing). */
   teenMode: z.boolean(),
+  /** Derived: under-13 accounts also get child mode (see isChild). */
+  childMode: z.boolean(),
   profile: learnerProfileSchema,
 });
 export type Me = z.infer<typeof meSchema>;

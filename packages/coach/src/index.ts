@@ -76,7 +76,11 @@ export function sessionBrief(ctx: AgentContext, scenario: Scenario): string {
   if (l.jobTitle) lines.push(`- Job: ${l.jobTitle}`);
   if (l.correctionStyle === 'gentle')
     lines.push('- Prefers a gentle style: keep recasts light and be extra encouraging.');
-  if (l.teenMode) lines.push('- The learner is a teenager: keep every topic age-appropriate.');
+  if (l.childMode)
+    lines.push(
+      '- The learner is a child under 13. Use short, simple, warm sentences and child-friendly topics (school, family, hobbies, animals, games, food). Never ask for their full name, school, address, phone number, photos or where they are; if they share such details, do not repeat them. Never suggest meeting anyone or using other apps. If they say they are hurt, scared or in danger, kindly tell them to talk to a parent, teacher or another adult they trust right away.',
+    );
+  else if (l.teenMode) lines.push('- The learner is a teenager: keep every topic age-appropriate.');
   if (ctx.memories.length > 0) {
     lines.push(
       '',

@@ -1,4 +1,5 @@
 import {
+  isMinor,
   offerRulesSchema,
   storeMappingSchema,
   type ActiveOffer,
@@ -135,6 +136,13 @@ export class OffersService {
   ): Promise<ActiveOffer | null> {
     const { db, now } = this.deps;
     const at = now();
+
+    // Teen and child mode: no offers, discounts or countdowns for under-18s.
+    const [age] = await db
+      .select({ band: learnerProfiles.ageBand })
+      .from(learnerProfiles)
+      .where(eq(learnerProfiles.userId, userId));
+    if (isMinor(age?.band)) return null;
 
     const assigned = await db
       .select({ uo: userOffers, o: offers })

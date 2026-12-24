@@ -126,6 +126,7 @@ export const agentContextSchema = z.object({
     cefrLevel: z.string().nullable(),
     correctionStyle: z.string(),
     teenMode: z.boolean(),
+    childMode: z.boolean(),
   }),
   /** Mistakes from recent sessions the coach can gently recycle. */
   recentCorrections: z.array(z.object({ original: z.string(), corrected: z.string() })),

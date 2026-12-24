@@ -17,7 +17,6 @@ export function AgeScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const ageBand = useOnboarding((s) => s.ageBand);
   const set = useOnboarding((s) => s.set);
-  const blocked = ageBand === 'under_13';
   const note = ageBand === 'under_13' ? en.age.under13 : ageBand === '13_17' ? en.age.teen : null;
 
   return (
@@ -25,7 +24,7 @@ export function AgeScreen({ navigation }: Props) {
       footer={
         <Button
           label={en.common.continue}
-          disabled={!ageBand || blocked}
+          disabled={!ageBand}
           onPress={() => navigation.navigate('Goal')}
         />
       }
@@ -45,17 +44,8 @@ export function AgeScreen({ navigation }: Props) {
         ))}
       </View>
       {note ? (
-        <View
-          style={[
-            styles.note,
-            { backgroundColor: blocked ? colors.warningBg : colors.primarySoft },
-          ]}
-        >
-          <Text
-            variant="small"
-            tone={blocked ? 'warning' : 'default'}
-            accessibilityLiveRegion="polite"
-          >
+        <View style={[styles.note, { backgroundColor: colors.primarySoft }]}>
+          <Text variant="small" tone="default" accessibilityLiveRegion="polite">
             {note}
           </Text>
         </View>

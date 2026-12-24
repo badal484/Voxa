@@ -1,6 +1,8 @@
 import {
   ASSESSMENT_KINDS,
   findScenario,
+  isChild,
+  isMinor,
   type AgentContext,
   type CompleteSessionBody,
   type ConversationDetail,
@@ -24,7 +26,6 @@ import { newId } from '../../lib/ids.js';
 import type { TextCoach } from './text-coach.js';
 import { cleanTranscript, hasEnoughSpeech, transcriptStats } from './transcript.js';
 
-const TEEN_BANDS = new Set(['under_13', '13_17']);
 /** A text chat is long enough at this many learner messages. */
 export const TEXT_MAX_LEARNER_TURNS = 60;
 /** A text chat nobody wrote in for this long is closed (and gets feedback if long enough). */
@@ -417,7 +418,8 @@ export class ConversationsService {
         jobTitle: profile?.jobTitle ?? null,
         cefrLevel: profile?.cefrLevel ?? null,
         correctionStyle: profile?.correctionStyle ?? 'balanced',
-        teenMode: profile?.ageBand ? TEEN_BANDS.has(profile.ageBand) : false,
+        teenMode: isMinor(profile?.ageBand),
+        childMode: isChild(profile?.ageBand),
       },
       recentCorrections: recent,
       focusSkills: extras.focusSkills,

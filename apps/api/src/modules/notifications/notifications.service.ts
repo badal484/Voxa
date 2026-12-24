@@ -1,4 +1,5 @@
 import {
+  isMinor,
   MARKETING_CATEGORIES,
   NOTIFICATION_CATEGORIES,
   type Inbox,
@@ -25,7 +26,6 @@ import { decide, holdoutBucket, type GateDecision } from './gatekeeper.js';
 import type { PushSender } from './push.js';
 import { TEMPLATES, type Rendered, type TemplateKey } from './templates.js';
 
-const TEEN_BANDS = new Set(['under_13', '13_17']);
 const INBOX_DAYS = 30;
 
 const CHANNEL: Record<NotificationCategory, string> = {
@@ -291,7 +291,7 @@ export class NotificationsService {
       category,
       pushEnabled: prefs.categories[category]?.push ?? true,
       marketingConsent: prefs.marketingConsent,
-      teen: user.ageBand !== null && TEEN_BANDS.has(user.ageBand),
+      teen: isMinor(user.ageBand),
       holdout: holdoutBucket(userId) < env.NOTIFICATION_HOLDOUT_PERCENT,
       localTime: localTime(at, tz),
       quietStart: prefs.quietStart,

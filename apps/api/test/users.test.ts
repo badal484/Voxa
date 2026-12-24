@@ -24,6 +24,7 @@ describe('/v1/me', () => {
     expect(res.body).toMatchObject({
       email: 'priya@example.com',
       teenMode: false,
+      childMode: false,
       profile: {
         coach: 'maya',
         correctionStyle: 'balanced',

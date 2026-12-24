@@ -1,5 +1,5 @@
 import { cefrIndex, findSkill, goalWeight, SKILLS, type EvidenceKind } from '@voxa/learning-engine';
-import { cefrLevelSchema, findLanguage, findScenario, type Goal } from '@voxa/shared';
+import { cefrLevelSchema, findLanguage, findScenario, isChild, type Goal } from '@voxa/shared';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import {
@@ -202,7 +202,9 @@ export class FeedbackService {
         at,
       );
       await this.learning.recordEvidence(tx, s.userId, sessionId, evidence, at);
-      await this.learning.addMemories(tx, s.userId, sessionId, result.memories.slice(0, 3), at);
+      // Child mode: nothing personal is kept about under-13s.
+      const keep = isChild(profile?.ageBand) ? [] : result.memories.slice(0, 3);
+      await this.learning.addMemories(tx, s.userId, sessionId, keep, at);
       await tx
         .update(conversationSessions)
         .set({ feedbackStatus: 'ready', praise: clip(result.praise, 600) })
@@ -215,7 +217,7 @@ export class FeedbackService {
         corrections: fixes.length,
         dropped: result.corrections.length - fixes.length,
         evidence: evidence.length,
-        memories: Math.min(3, result.memories.length),
+        memories: isChild(profile?.ageBand) ? 0 : Math.min(3, result.memories.length),
       },
       'feedback ready',
     );

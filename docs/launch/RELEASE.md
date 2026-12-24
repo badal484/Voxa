@@ -6,7 +6,7 @@ How a version of Voxa goes from `main` to every learner, and how to stop it if s
 
 These are one-off tasks, and they block launch.
 
-- [ ] Decide on under-13 learners (see [PRIVACY_LABELS.md](PRIVACY_LABELS.md#open-questions-before-launch)).
+- [ ] Legal advice on children's data for each launch country. Voxa is open to every age, with teen and child mode but no parental consent yet (see [PRIVACY_LABELS.md](PRIVACY_LABELS.md#open-questions-before-launch)).
 - [ ] Production keys:
   - [ ] RevenueCat SDK keys in `apps/mobile/src/config`, store products and offerings set up
   - [ ] `google-services.json` and `GoogleService-Info.plist`

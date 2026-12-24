@@ -152,6 +152,7 @@ describe('internal agent routes', () => {
         nativeLanguage: 'hi',
         jobTitle: 'Software tester',
         teenMode: false,
+        childMode: false,
       },
       recentCorrections: [],
     });

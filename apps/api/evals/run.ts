@@ -142,6 +142,7 @@ function context(c: (typeof COACH_CASES)[number]): AgentContext {
       cefrLevel: 'B1',
       correctionStyle: 'balanced',
       teenMode: false,
+      childMode: false,
       ...c.learner,
     },
     recentCorrections: [],

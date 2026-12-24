@@ -75,6 +75,7 @@ beforeEach(() => {
       email: 'priya@example.com',
       createdAt: '2026-12-01T00:00:00.000Z',
       teenMode: false,
+      childMode: false,
       profile: { displayName: 'Priya' } as never,
     } as never,
   });

@@ -75,5 +75,14 @@ Before launch:
 
 ## Open questions before launch
 
-- **Under-13 learners.** Onboarding offers an "under 13" age band, but there is no verifiable parental consent. COPPA (US) and GDPR's child-consent rules (EU) don't allow that. Either remove the band (and turn away under-13s), or build parental consent and a stricter teen-and-child mode first. Decide this before submitting.
-- **Teen mode** limits topics and offers. Keep the store age rating consistent with allowing 13–17-year-olds.
+- **Decision: Voxa is open to every age.** Nobody is turned away by age ([ADR 0008](../adr/0008-open-to-every-age.md)). Instead:
+  - **Under 18 (teen mode):** no offers, discounts or marketing pushes; age-appropriate topics.
+  - **Under 13 (child mode):** on top of teen mode, a child-friendly coach that never asks for or repeats personal details, and no coach memories are saved.
+- **Remaining legal risk.** Child mode protects children, but it is not _verifiable parental consent_, which the law requires before collecting a child's data (including voice):
+  - US (COPPA): under 13.
+  - EU and UK: under 13–16, depending on the country.
+  - India (DPDP Act, as its rules come into force): under 18.
+
+  Until a parent-consent step exists, get legal advice for each launch country. Don't list the app in a "Kids" or "Families" store category. In the store questionnaires, answer that under-13s may use the app.
+
+- **Privacy policy:** describe teen and child mode, and give parents a way to ask for their child's data to be deleted (the in-app delete already works).

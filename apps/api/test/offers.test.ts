@@ -87,6 +87,16 @@ describe('offers API', () => {
   const active = (auth: Record<string, string>) =>
     request(t.app).get('/v1/offers/active?platform=ios').set(auth).expect(200);
 
+  it('never shows offers to under-18s', async () => {
+    const auth = await onboardedUser(t);
+    await addOffer({ key: 'high', priority: 5, title: 'High' });
+    expect((await active(auth)).body.offer).toMatchObject({ title: 'High' });
+    for (const ageBand of ['13_17', 'under_13']) {
+      await request(t.app).patch('/v1/me/profile').set(auth).send({ ageBand }).expect(200);
+      expect((await active(auth)).body.offer).toBeNull();
+    }
+  });
+
   it('shows the highest-priority offer with a countdown that does not reset', async () => {
     const auth = await onboardedUser(t);
     await addOffer({ key: 'low', priority: 1, title: 'Low' });

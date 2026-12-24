@@ -17,7 +17,8 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started
 - ✅ Mobile app shell: React Native CLI, navigation, theme from design tokens, API client with token refresh
 - ✅ Mobile screens: animated splash, welcome, onboarding (first language, age, goal, daily time), email code sign-in, home, profile with sign-out and account deletion
 - ✅ Mobile checks: typecheck, unit and screen tests, production JS bundles for Android and iOS build with Metro
-- ⬜ Parent consent flow for under-13 learners (the age screen blocks them for now)
+- ✅ Open to every age: teen mode (under 18) and child mode (under 13) instead of an age block ([ADR 0008](adr/0008-open-to-every-age.md))
+- ⬜ Verifiable parental consent and a parent dashboard for under-13s (and under-18s where the law asks for it)
 - ⬜ Daily reminder time picker and local notifications
 - ⬜ Offline cache for the profile (TanStack Query persistence)
 - ⬜ Apple and Google sign-in (needs developer accounts and keys)
@@ -63,5 +64,5 @@ See [ADR 0007](adr/0007-hardening-and-launch.md).
 - ✅ Security review with fixes ([SECURITY_REVIEW.md](SECURITY_REVIEW.md)); weekly dependency audit; admin CSP; Android release signing
 - ✅ Store listing text, privacy labels and Data safety answers, release and staged-rollout runbook ([launch/](launch/))
 - ⬜ Voice load test with simulated learners (client not built)
-- ⬜ Launch blockers that need a person: decide on under-13s, review account, crash reporting, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
+- ⬜ Launch blockers that need a person: legal advice on children's data, review account, crash reporting, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
 - ⬜ Soft launch in 1–2 countries, then staged rollout
