@@ -13,3 +13,4 @@ export * from './offers.js';
 export * from './admin.js';
 export * from './support.js';
 export * from './words.js';
+export * from './consent.js';

@@ -3,6 +3,7 @@ import type { AuthResponse, DeviceInfo, TokenPair } from '@voxa/shared';
 import type { Deps } from '../../container.js';
 import {
   authIdentities,
+  parentalConsents,
   learnerProfiles,
   otpCodes,
   refreshTokens,
@@ -16,6 +17,19 @@ import type { AccessTokens } from './tokens.js';
 
 /** Limits for asking for codes, on top of the per-IP route limit. */
 const OTP_PER_EMAIL_PER_HOUR = 5;
+
+/** An account a parent deleted stays deleted: signing in can't cancel it. */
+async function refuseIfClosedByParent(
+  db: Pick<Deps['db'], 'select'>,
+  userId: string,
+): Promise<void> {
+  const [row] = await db
+    .select({ at: parentalConsents.closedByParentAt })
+    .from(parentalConsents)
+    .where(eq(parentalConsents.userId, userId))
+    .limit(1);
+  if (row?.at) throw new AppError('ACCOUNT_DISABLED', 'A parent deleted this account.');
+}
 
 export class AuthService {
   constructor(
@@ -137,6 +151,66 @@ export class AuthService {
     return { ...pair, isNewUser };
   }
 
+  /**
+   * Google sign-in. The same person gets the same account however they sign in: a Google
+   * account already linked wins; otherwise a verified Google email joins the account with that
+   * email (or creates one).
+   */
+  async signInWithGoogle(idToken: string, device?: DeviceInfo): Promise<AuthResponse> {
+    const { db, googleVerifier } = this.deps;
+    const pending = googleVerifier.verify(idToken);
+    if (!pending) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        'Google sign-in is not available yet. Use your email.',
+      );
+    }
+    const google = await pending.catch(() => {
+      throw new AppError('UNAUTHENTICATED', 'Google sign-in did not work. Please try again.');
+    });
+
+    const [linked] = await db
+      .select({ userId: authIdentities.userId, status: users.status })
+      .from(authIdentities)
+      .innerJoin(users, eq(users.id, authIdentities.userId))
+      .where(and(eq(authIdentities.provider, 'google'), eq(authIdentities.subject, google.subject)))
+      .limit(1);
+    if (linked) {
+      if (linked.status === 'disabled')
+        throw new AppError('ACCOUNT_DISABLED', 'This account is disabled. Contact support.');
+      if (linked.status === 'pending_deletion') {
+        await refuseIfClosedByParent(db, linked.userId);
+        await db
+          .update(users)
+          .set({ status: 'active', deletionRequestedAt: null })
+          .where(eq(users.id, linked.userId));
+      }
+      const pair = await this.issueTokens(linked.userId, newId(), device);
+      return { ...pair, isNewUser: false };
+    }
+
+    // Joining an account by email is only safe when Google has checked the address.
+    if (!google.emailVerified) {
+      throw new AppError(
+        'UNAUTHENTICATED',
+        'Your Google account email is not verified. Verify it with Google, or use your email.',
+      );
+    }
+    const { userId, isNewUser } = await this.findOrCreateEmailUser(google.email);
+    await db
+      .insert(authIdentities)
+      .values({ id: newId(), userId, provider: 'google', subject: google.subject })
+      .onConflictDoNothing();
+    if (isNewUser && google.givenName?.trim()) {
+      await db
+        .update(learnerProfiles)
+        .set({ displayName: google.givenName.trim().slice(0, 60) })
+        .where(eq(learnerProfiles.userId, userId));
+    }
+    const pair = await this.issueTokens(userId, newId(), device);
+    return { ...pair, isNewUser };
+  }
+
   private async findOrCreateEmailUser(
     email: string,
   ): Promise<{ userId: string; isNewUser: boolean }> {
@@ -152,6 +226,7 @@ export class AuthService {
         if (existing.status === 'disabled')
           throw new AppError('ACCOUNT_DISABLED', 'This account is disabled. Contact support.');
         if (existing.status === 'pending_deletion') {
+          await refuseIfClosedByParent(tx, existing.id);
           // Signing in during the 30-day grace period cancels the deletion.
           await tx
             .update(users)

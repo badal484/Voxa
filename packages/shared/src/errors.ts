@@ -21,6 +21,8 @@ export const ERROR_CODES = [
   /** Admin sign-in needs the authenticator code. */
   'TOTP_REQUIRED',
   'TOTP_INVALID',
+  /** A child (under 13) needs a parent's approval before talking to the coach. */
+  'PARENTAL_CONSENT_REQUIRED',
   'INTERNAL',
   'SERVICE_UNAVAILABLE',
 ] as const;

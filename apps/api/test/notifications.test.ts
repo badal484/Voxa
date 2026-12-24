@@ -131,6 +131,7 @@ describe('journeys', () => {
     billingIssues: [],
     supportReplies: [],
     pendingOffers: [],
+    localReminders: false,
     ...over,
   });
   const keys = (s: JourneySnapshot) => journeyMessages(s, NOON).map((m) => m.templateKey);
@@ -140,6 +141,9 @@ describe('journeys', () => {
     expect(keys(snap({ reviewsDue: 5 }))).toEqual(['review_due']);
     expect(keys(snap({ practisedToday: true }))).toEqual([]);
     expect(keys(snap({ localHour: 10 }))).toEqual([]);
+    // The phone schedules its own daily reminder: no second one from the server.
+    expect(keys(snap({ localReminders: true }))).toEqual([]);
+    expect(keys(snap({ localReminders: true, reviewsDue: 5 }))).toEqual([]);
   });
 
   it('protects streaks in the evening and backs off for lapsed learners', () => {

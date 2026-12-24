@@ -11,7 +11,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { palette } from '../theme';
+import { palette, useLayout } from '../theme';
 
 interface Props {
   size?: number;
@@ -20,7 +20,12 @@ interface Props {
 }
 
 /** The coach: a breathing orb with eyes that blink every few seconds. Still when Reduce Motion is on. */
-export function CoachOrb({ size = 96, color = palette.iris, highlight = '#C9C5FF' }: Props) {
+export function CoachOrb({
+  size: design = 96,
+  color = palette.iris,
+  highlight = '#C9C5FF',
+}: Props) {
+  const size = useLayout().scale(design);
   const reduceMotion = useReducedMotion();
   const breathe = useSharedValue(1);
   const blink = useSharedValue(1);

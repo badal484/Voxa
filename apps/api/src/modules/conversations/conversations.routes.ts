@@ -11,6 +11,7 @@ import { authenticate, requireUserId } from '../../middleware/authenticate.js';
 import { parse } from '../../middleware/validate.js';
 import { AppError } from '../../lib/errors.js';
 import type { AccessTokens } from '../auth/tokens.js';
+import type { ConsentService } from '../consent/consent.service.js';
 import type { ConversationsService } from './conversations.service.js';
 
 const listQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) });
@@ -20,6 +21,7 @@ export function conversationsRoutes(
   deps: Deps,
   service: ConversationsService,
   tokens: AccessTokens,
+  consent: ConsentService,
 ): Router {
   const r = Router();
   r.use(authenticate(tokens, deps.now));
@@ -39,6 +41,7 @@ export function conversationsRoutes(
       );
     }
     const { scenarioId } = parse(createConversationBodySchema, req.body);
+    await consent.require(userId);
     res.status(201).json(await service.create(userId, scenarioId));
   });
 
@@ -55,6 +58,7 @@ export function conversationsRoutes(
       );
     }
     const { scenarioId } = parse(createTextConversationBodySchema, req.body);
+    await consent.require(userId);
     res.status(201).json(await service.openText(userId, scenarioId));
   });
 

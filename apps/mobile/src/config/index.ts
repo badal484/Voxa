@@ -20,6 +20,15 @@ export const config = {
     ios: '',
     android: '',
   },
+  /**
+   * Google sign-in OAuth client ids (public, not secrets). `webClientId` is the "Web
+   * application" client in the Google Cloud project; iOS also needs its own client id and the
+   * reversed id as a URL scheme. Empty: the Google button is hidden.
+   */
+  google: {
+    webClientId: '',
+    iosClientId: '',
+  },
   termsUrl: 'https://voxa.app/terms',
   privacyUrl: 'https://voxa.app/privacy',
   /** For people who can't sign in (everyone else writes from Help and support). */

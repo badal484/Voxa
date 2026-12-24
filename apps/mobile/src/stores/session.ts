@@ -1,3 +1,5 @@
+import { clearReminders } from '../services/reminders';
+import { signOutGoogle } from '../services/auth/google';
 import { COACH_PROFILES } from '@voxa/shared';
 import { setCoachName } from '../i18n/en';
 import type { AuthResponse, Me } from '@voxa/shared';
@@ -77,6 +79,8 @@ export const useSession = create<SessionState>()((set) => ({
     // While still signed in: stop pushes to this device and detach store purchases.
     await unregisterPush();
     await signOutPurchases();
+    await signOutGoogle();
+    await clearReminders();
     const refreshToken = await keychainTokenStore.getRefreshToken();
     if (refreshToken) await api.logout(refreshToken).catch(() => undefined); // best effort
     await apiClient.clearSession();

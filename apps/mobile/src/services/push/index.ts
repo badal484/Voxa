@@ -63,6 +63,8 @@ export async function registerForPush(): Promise<() => void> {
       token,
       timezone: timezone(),
       locale: locale(),
+      // The phone books its own daily reminder (services/reminders), so the server skips it.
+      localReminders: true,
     });
     store.set('deviceId', deviceId);
   };

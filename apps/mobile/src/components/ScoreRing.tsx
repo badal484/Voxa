@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { useTheme } from '../theme';
+import { useTheme, useLayout } from '../theme';
 import { Text } from './Text';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -21,7 +21,8 @@ interface Props {
 }
 
 /** The Voxa score as a ring that fills up (instantly with Reduce Motion). */
-export function ScoreRing({ score, label, size = 180 }: Props) {
+export function ScoreRing({ score, label, size: design = 180 }: Props) {
+  const size = useLayout().scale(design);
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const stroke = Math.round(size * 0.08);

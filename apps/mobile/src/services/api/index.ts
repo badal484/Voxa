@@ -23,6 +23,7 @@ import type {
   Entitlement,
   Inbox,
   NotificationPreferences,
+  ParentalConsent,
   RedeemCodeResponse,
   RegisterDeviceBody,
   TextConversation,
@@ -70,6 +71,17 @@ export const api = {
   logout: (refreshToken: string) =>
     apiClient.request<void>('/v1/auth/logout', { method: 'POST', body: { refreshToken } }),
   me: () => apiClient.request<Me>('/v1/me'),
+  requestParentalConsent: (parentEmail: string) =>
+    apiClient.request<ParentalConsent>('/v1/me/parental-consent', {
+      method: 'POST',
+      body: { parentEmail },
+    }),
+  googleSignIn: (idToken: string) =>
+    apiClient.request<AuthResponse>('/v1/auth/google', {
+      method: 'POST',
+      body: { idToken, device },
+      auth: false,
+    }),
   updateProfile: (body: UpdateProfileBody) =>
     apiClient.request<Me>('/v1/me/profile', { method: 'PATCH', body }),
   startConversation: (scenarioId: string) =>

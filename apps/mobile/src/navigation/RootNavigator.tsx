@@ -2,6 +2,7 @@ import { WordSheet } from '../features/words/WordSheet';
 import { ScenarioDetailScreen } from '../features/scenario/ScenarioDetailScreen';
 import { SearchScreen } from '../features/search/SearchScreen';
 import { ChooseCoachScreen } from '../features/coach/ChooseCoachScreen';
+import { ParentConsentScreen } from '../features/consent/ParentConsentScreen';
 import { CoachScreen } from '../features/onboarding/CoachScreen';
 import { PurchaseSuccessScreen } from '../features/subscription/PurchaseSuccessScreen';
 import { SubscriptionScreen } from '../features/subscription/SubscriptionScreen';
@@ -108,6 +109,11 @@ export function RootNavigator() {
             name="ChooseCoach"
             component={ChooseCoachScreen}
             options={{ animation: 'slide_from_right' }}
+          />
+          <Root.Screen
+            name="ParentConsent"
+            component={ParentConsentScreen}
+            options={{ animation: 'slide_from_bottom' }}
           />
           <Root.Screen
             name="Subscription"

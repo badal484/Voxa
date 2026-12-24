@@ -28,6 +28,18 @@ const envSchema = z
     OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().nonnegative().default(60),
     /** App Store and Play review: this one email signs in with REVIEW_ACCOUNT_CODE and gets no email.
      * Set both for the review, unset them after approval. */
+    /** Where parents' consent links point (this API's public address). */
+    PUBLIC_API_URL: z.url().default('http://localhost:4000'),
+    /** OAuth client ids allowed to sign in with Google (comma-separated; the web client id the app uses). Empty: Google sign-in off. */
+    GOOGLE_CLIENT_IDS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
     REVIEW_ACCOUNT_EMAIL: z
       .email()
       .transform((e) => e.trim().toLowerCase())

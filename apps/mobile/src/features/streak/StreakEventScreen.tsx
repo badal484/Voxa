@@ -10,7 +10,7 @@ import { en } from '../../i18n/en';
 import type { RootStackParams } from '../../navigation/types';
 import { api } from '../../services/api';
 import { useSession } from '../../stores/session';
-import { radii, spacing, useTheme } from '../../theme';
+import { radii, spacing, useTheme, useLayout } from '../../theme';
 
 /** Today's suggested practice, started from a full-screen moment. */
 function useStartToday() {
@@ -43,12 +43,16 @@ function StreakSaved() {
   const start = useStartToday();
   const s = params.streak;
   const days = s.event?.type === 'frozen' ? s.event.days : 1;
+  const badge = useLayout().scale(112);
   return (
     <Screen>
       <View style={styles.body}>
         <Animated.View
           entering={reduced ? undefined : ZoomIn.springify()}
-          style={[styles.badge, { backgroundColor: colors.primarySoft }]}
+          style={[
+            styles.badge,
+            { backgroundColor: colors.primarySoft, width: badge, height: badge },
+          ]}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
@@ -141,8 +145,6 @@ function WelcomeBack({ previous, daysAway }: { previous: number; daysAway: numbe
 const styles = StyleSheet.create({
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   badge: {
-    width: 112,
-    height: 112,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',

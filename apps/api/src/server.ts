@@ -12,6 +12,7 @@ import { ClaudeAnswerScorer } from './modules/assessments/scorer.js';
 import { ClaudeTextCoach } from './modules/conversations/text-coach.js';
 import { ClaudeSupportDrafter } from './modules/support/drafter.js';
 import { ClaudeWordLookup } from './modules/words/lookup.js';
+import { GoogleJwtVerifier } from './modules/auth/google.js';
 import { createPushSender } from './modules/notifications/push.js';
 
 const env = loadEnv();
@@ -57,6 +58,7 @@ const deps: Deps = {
     effort: env.SUPPORT_DRAFT_EFFORT,
     logger,
   }),
+  googleVerifier: new GoogleJwtVerifier(env.GOOGLE_CLIENT_IDS),
   wordLookup: new ClaudeWordLookup(new Anthropic({ timeout: 30_000, maxRetries: 1 }), {
     model: env.WORD_LOOKUP_MODEL,
     effort: env.WORD_LOOKUP_EFFORT,

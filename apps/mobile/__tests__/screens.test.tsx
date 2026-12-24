@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { Entitlement, NotebookCard } from '@voxa/shared';
 import { Linking } from 'react-native';
 import { milestoneFor } from '../src/features/celebrate/milestones';
@@ -28,7 +28,12 @@ const mockDispatch = jest.fn();
 let mockParams: object | undefined;
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack, dispatch: mockDispatch }),
+  useNavigation: () => ({
+    navigate: mockNavigate,
+    goBack: mockGoBack,
+    dispatch: mockDispatch,
+    canGoBack: () => false,
+  }),
   useRoute: () => ({ params: mockParams }),
 }));
 
@@ -112,7 +117,7 @@ describe('choose your coach', () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith({ coach: 'arjun' }));
     await waitFor(() => expect(mockGoBack).toHaveBeenCalled());
     expect(en.conversation.waitingForCoach).toBe('Arjun is joining…');
-    setMe({});
+    await act(async () => setMe({}));
     expect(en.conversation.waitingForCoach).toBe('Maya is joining…');
   });
 });
@@ -204,5 +209,95 @@ describe('subscription', () => {
     await fireEvent.press(screen.getByText(en.sub.continueCancel));
     await waitFor(() => expect(tell).toHaveBeenCalledWith({ reason: 'not_using' }));
     await waitFor(() => expect(open).toHaveBeenCalled());
+  });
+});
+
+describe('Google sign-in', () => {
+  it('signs in with Google when it is set up, and backs out quietly', async () => {
+    const { config } = require('../src/config');
+    const { EmailScreen } = require('../src/features/auth/EmailScreen');
+    const { GoogleSignin } = require('@react-native-google-signin/google-signin');
+    (config.google as { webClientId: string }).webClientId =
+      'web-client.apps.googleusercontent.com';
+    const auth = {
+      accessToken: 'a',
+      accessTokenExpiresAt: '2027-01-01T00:00:00Z',
+      refreshToken: 'r'.repeat(40),
+      refreshTokenExpiresAt: '2027-02-01T00:00:00Z',
+      isNewUser: true,
+    };
+    const google = jest.spyOn(api, 'googleSignIn').mockResolvedValue(auth);
+    const signIn = jest.fn(async () => undefined);
+    useSession.setState({ status: 'signedOut', me: null, signIn } as never);
+    await renderWithQuery(
+      <EmailScreen navigation={{ navigate: mockNavigate } as never} route={{} as never} />,
+    );
+    await fireEvent.press(screen.getByTestId('google-sign-in'));
+    await waitFor(() => expect(google).toHaveBeenCalledWith('google-id-token'));
+    expect(signIn).toHaveBeenCalledWith(auth);
+
+    GoogleSignin.signIn.mockResolvedValueOnce({ type: 'cancelled', data: null });
+    google.mockClear();
+    await fireEvent.press(screen.getByTestId('google-sign-in'));
+    await waitFor(() => expect(GoogleSignin.signIn).toHaveBeenCalledTimes(2));
+    expect(google).not.toHaveBeenCalled();
+    (config.google as { webClientId: string }).webClientId = '';
+  });
+
+  it('hides the Google button until it is set up', async () => {
+    const { EmailScreen } = require('../src/features/auth/EmailScreen');
+    await renderWithQuery(
+      <EmailScreen navigation={{ navigate: mockNavigate } as never} route={{} as never} />,
+    );
+    expect(screen.queryByTestId('google-sign-in')).toBeNull();
+  });
+});
+
+describe('Parent consent', () => {
+  const kid = (status: string, parentEmail: string | null = null) =>
+    ({
+      id: 'u',
+      email: 'kid@example.com',
+      createdAt: '2026-01-01T00:00:00Z',
+      teenMode: true,
+      childMode: true,
+      parentalConsent: { status, parentEmail },
+      profile: { coach: 'maya', displayName: 'Sam' },
+    }) as never;
+
+  it("sends the parent's email, then waits and re-checks", async () => {
+    const { ParentConsentScreen } = require('../src/features/consent/ParentConsentScreen');
+    const refreshMe = jest.fn(async () => undefined);
+    useSession.setState({ status: 'signedIn', me: kid('needed'), refreshMe } as never);
+    const ask = jest
+      .spyOn(api, 'requestParentalConsent')
+      .mockResolvedValue({ status: 'pending', parentEmail: 'm•••@example.com' });
+    await renderWithQuery(<ParentConsentScreen />);
+    expect(screen.getByText('Ask a parent first')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('consent-email'), 'kid@example.com');
+    await fireEvent.press(screen.getByTestId('consent-send'));
+    await waitFor(() => expect(ask).toHaveBeenCalledWith('kid@example.com'));
+    expect(refreshMe).toHaveBeenCalled();
+
+    await act(async () => useSession.setState({ me: kid('pending', 'm•••@example.com') } as never));
+    expect(screen.getByText('Waiting for your parent')).toBeTruthy();
+    expect(screen.getByText(/m•••@example\.com/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('consent-check'));
+    await waitFor(() => expect(refreshMe).toHaveBeenCalledTimes(2));
+
+    await act(async () => useSession.setState({ me: kid('granted') } as never));
+    expect(screen.getByText('Your parent said yes')).toBeTruthy();
+  });
+
+  it('checks the email before sending', async () => {
+    const { ParentConsentScreen } = require('../src/features/consent/ParentConsentScreen');
+    useSession.setState({ status: 'signedIn', me: kid('needed') } as never);
+    const ask = jest.spyOn(api, 'requestParentalConsent');
+    ask.mockClear();
+    await renderWithQuery(<ParentConsentScreen />);
+    await fireEvent.changeText(screen.getByTestId('consent-email'), 'not-an-email');
+    await fireEvent.press(screen.getByTestId('consent-send'));
+    expect(screen.getByText('Check the email address')).toBeTruthy();
+    expect(ask).not.toHaveBeenCalled();
   });
 });

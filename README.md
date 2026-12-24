@@ -100,6 +100,9 @@ Builds without these still run: the paywall says purchases are not set up, and p
 
 - **RevenueCat:** create the products and offerings in App Store Connect, Play Console and RevenueCat (entitlements `pro` and `premium`). Put the public SDK keys in `revenueCat` in `apps/mobile/src/config`. In `apps/api/.env`, set `REVENUECAT_SECRET_KEY` (secret key, for the re-check after purchases) and `REVENUECAT_WEBHOOK_AUTH` (the same value you set as the webhook's Authorization header). Point the webhook at `POST /webhooks/revenuecat`.
 - **Firebase Cloud Messaging:** add `apps/mobile/android/app/google-services.json` and `apps/mobile/ios/Voxa/GoogleService-Info.plist` (both gitignored). Enable the Push Notifications capability in Xcode and upload the APNs key to Firebase. In `apps/api/.env`, set `PUSH_PROVIDER=fcm` and `FIREBASE_SERVICE_ACCOUNT` (the service account JSON). With `PUSH_PROVIDER=log`, pushes are only logged.
+- **Crash reports:** the same Firebase files turn on Crashlytics in release builds (`apps/mobile/firebase.json` keeps it off in debug). On iOS, add the Crashlytics run script from the React Native Firebase docs to upload dSYMs.
+- **Google sign-in:** in Google Cloud, create OAuth clients for Android (package name and SHA-1 of the signing key), iOS and Web. Put the web client id in `apps/mobile/src/config/index.ts` (`google.webClientId`) and the iOS one in `google.iosClientId`, and add the reversed iOS client id as a URL scheme in Xcode. Set `GOOGLE_CLIENT_IDS` in `apps/api/.env` to the web client id. With it empty, the button is hidden and the API answers 503.
+- **Parent consent links:** set `PUBLIC_API_URL` in `apps/api/.env` to the API's public address; parents' emails link there.
 - Run `pnpm dev:worker`: it sends journeys and campaigns.
 
 ### Admin panel

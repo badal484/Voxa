@@ -100,6 +100,7 @@ export class NotificationsService {
         tokenHash,
         appVersion: body.appVersion ?? null,
         locale: body.locale ?? null,
+        localReminders: body.localReminders ?? false,
         lastSeenAt: at,
       })
       .onConflictDoUpdate({
@@ -110,6 +111,7 @@ export class NotificationsService {
           platform: body.platform,
           appVersion: body.appVersion ?? null,
           locale: body.locale ?? null,
+          localReminders: body.localReminders ?? false,
           lastSeenAt: at,
           invalidAt: null,
         },

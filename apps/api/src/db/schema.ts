@@ -510,6 +510,8 @@ export const deviceTokens = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
     /** Set when the push provider says the token is dead (app uninstalled). */
     invalidAt: timestamp('invalid_at', { withTimezone: true }),
+    /** The app schedules the daily reminder on the phone itself, so the server doesn't send it. */
+    localReminders: boolean('local_reminders').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -842,6 +844,31 @@ export const streakFreezes = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex('streak_freezes_user_day_idx').on(t.userId, t.day)],
+);
+
+/** A parent's consent for a child (under 13) to talk to the coach. One per child. */
+export const parentalConsents = pgTable(
+  'parental_consents',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    parentEmail: varchar('parent_email', { length: 320 }).notNull(),
+    /** The parent's link holds the token; only its hash is stored. */
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    status: varchar('status', { length: 16 }).notNull(), // pending | granted | refused
+    sentCount: integer('sent_count').notNull().default(1),
+    lastSentAt: timestamp('last_sent_at', { withTimezone: true }).notNull(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    /** The parent deleted the account: signing in again must not bring it back. */
+    closedByParentAt: timestamp('closed_by_parent_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('parental_consents_user_key').on(t.userId),
+    uniqueIndex('parental_consents_token_key').on(t.tokenHash),
+  ],
 );
 
 export type ConversationSessionRow = typeof conversationSessions.$inferSelect;

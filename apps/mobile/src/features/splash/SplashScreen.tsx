@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Text } from '../../components/Text';
 import { LOGO_BARS } from '../../components/Logo';
-import { motion, palette } from '../../theme';
+import { motion, palette, useLayout } from '../../theme';
 
 const SIZE = 140;
 const U = SIZE / 64;
@@ -46,6 +46,7 @@ function Bar({ x, h, progress }: { x: number; h: number; progress: SharedValue<n
  */
 export function SplashScreen() {
   const reduce = useReducedMotion();
+  const { scale } = useLayout();
   const bars = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
   const dot = useSharedValue(0);
   const word = useSharedValue(0);
@@ -99,7 +100,7 @@ export function SplashScreen() {
         />
       </View>
       <Animated.View style={[styles.words, wordStyle]}>
-        <Text style={styles.wordmark}>voxa</Text>
+        <Text style={[styles.wordmark, { fontSize: scale(64), lineHeight: scale(68) }]}>voxa</Text>
         <Text tone="onPrimary" style={styles.tagline}>
           Speak with confidence.
         </Text>

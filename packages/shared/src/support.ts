@@ -140,14 +140,14 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     topic: 'privacy',
     question: 'Can children and teens use Voxa?',
     answer:
-      'Yes. Under 18, Voxa never shows offers or marketing. Under 13, child mode is on too: Maya keeps topics child-friendly, never asks for personal details, and remembers nothing personal. A parent should help a young child set up the account.',
+      'Yes. Under 18, Voxa never shows offers or marketing. Under 13, child mode is on too: the coach keeps topics child-friendly, never asks for personal details, and remembers nothing personal. Children under 13 also need a parent to say yes before they talk to the coach: they type a parent’s email in the app, and the parent answers from the link we send.',
   },
   {
     id: 'reminders',
     topic: 'account',
     question: 'How do I change my reminders?',
     answer:
-      'Open the You tab and tap "Notifications" to choose which reminders you get and your quiet hours. We never send reminders during your quiet hours.',
+      'Open the You tab and tap "Notifications" to choose which reminders you get, the time and your quiet hours. We never send reminders during your quiet hours. The daily reminder is set on your phone, so it arrives even without internet, and it skips any day you’ve already practised.',
   },
   {
     id: 'my_data',
@@ -168,7 +168,14 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     topic: 'account',
     question: 'I didn’t get my sign-in code',
     answer:
-      'Check your spam or promotions folder and that the email address is spelled right. Codes expire after a few minutes, so ask for a new one if it’s been a while. Still nothing? Tap "Need help?" on the code screen to email us.',
+      'The quickest way in is "Continue with Google": no code needed, and it opens the same account if you used that Gmail before. For email codes, check your spam or promotions folder and that the address is spelled right. Codes expire after a few minutes, so ask for a new one if it’s been a while. Still nothing? Tap "Need help?" on the code screen to email us.',
+  },
+  {
+    id: 'parent_consent',
+    topic: 'privacy',
+    question: 'I’m a parent. How do I say yes, say no or delete my child’s account?',
+    answer:
+      'When a child under 13 signs up, they give a parent’s email and we send a link. On that page you can say yes or no, withdraw your yes later, or delete the account and everything in it. Keep the email: the same link works whenever you change your mind. Lost it? Ask your child to tap "Send again", or write to support@voxa.app.',
   },
 ];
 

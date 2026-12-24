@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parentalConsentSchema } from './consent.js';
 import { cefrLevelSchema } from './cefr.js';
 import { NATIVE_LANGUAGE_CODES } from './languages.js';
 
@@ -86,6 +87,8 @@ export const meSchema = z.object({
   teenMode: z.boolean(),
   /** Derived: under-13 accounts also get child mode (see isChild). */
   childMode: z.boolean(),
+  /** Child mode: whether a parent has approved (see consent.ts). */
+  parentalConsent: parentalConsentSchema,
   profile: learnerProfileSchema,
 });
 export type Me = z.infer<typeof meSchema>;

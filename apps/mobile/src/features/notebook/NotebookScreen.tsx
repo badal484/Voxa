@@ -232,9 +232,10 @@ function ReviewSession({ cards, onClose }: { cards: NotebookCard[]; onClose: () 
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: 'row', gap: spacing.xs },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   stat: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 90,
     borderRadius: radii.lg,
     borderWidth: 1,
     padding: spacing.sm,

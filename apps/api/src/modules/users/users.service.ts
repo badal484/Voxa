@@ -7,7 +7,16 @@ import {
   type UpdateProfileBody,
 } from '@voxa/shared';
 import type { Deps } from '../../container.js';
-import { learnerProfiles, users, type LearnerProfileRow, type UserRow } from '../../db/schema.js';
+import {
+  learnerProfiles,
+  parentalConsents,
+  users,
+  type LearnerProfileRow,
+  type UserRow,
+} from '../../db/schema.js';
+import { consentStatus } from '../consent/consent.service.js';
+
+type ParentalConsentRow = typeof parentalConsents.$inferSelect;
 import { AppError } from '../../lib/errors.js';
 
 function toProfile(p: LearnerProfileRow): LearnerProfile {
@@ -28,13 +37,14 @@ function toProfile(p: LearnerProfileRow): LearnerProfile {
   };
 }
 
-function toMe(u: UserRow, p: LearnerProfileRow): Me {
+function toMe(u: UserRow, p: LearnerProfileRow, consent?: ParentalConsentRow): Me {
   return {
     id: u.id,
     email: u.email,
     createdAt: u.createdAt.toISOString(),
     teenMode: isMinor(p.ageBand),
     childMode: isChild(p.ageBand),
+    parentalConsent: consentStatus(p.ageBand, consent),
     profile: toProfile(p),
   };
 }
@@ -47,14 +57,15 @@ export class UsersService {
 
   async getMe(userId: string): Promise<Me> {
     const [row] = await this.deps.db
-      .select({ user: users, profile: learnerProfiles })
+      .select({ user: users, profile: learnerProfiles, consent: parentalConsents })
       .from(users)
       .innerJoin(learnerProfiles, eq(learnerProfiles.userId, users.id))
+      .leftJoin(parentalConsents, eq(parentalConsents.userId, users.id))
       .where(eq(users.id, userId))
       .limit(1);
     if (!row || row.user.status !== 'active')
       throw new AppError('UNAUTHENTICATED', 'Please sign in again');
-    return toMe(row.user, row.profile);
+    return toMe(row.user, row.profile, row.consent ?? undefined);
   }
 
   async updateProfile(userId: string, body: UpdateProfileBody): Promise<Me> {

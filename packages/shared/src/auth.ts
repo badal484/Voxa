@@ -30,6 +30,13 @@ export const verifyOtpBodySchema = z.object({
 });
 export type VerifyOtpBody = z.infer<typeof verifyOtpBodySchema>;
 
+/** The ID token from Google Sign-In on the device; the API checks it with Google's keys. */
+export const googleSignInBodySchema = z.object({
+  idToken: z.string().min(20).max(4096),
+  device: deviceInfoSchema.optional(),
+});
+export type GoogleSignInBody = z.infer<typeof googleSignInBodySchema>;
+
 export const tokenPairSchema = z.object({
   accessToken: z.string(),
   accessTokenExpiresAt: z.iso.datetime(),

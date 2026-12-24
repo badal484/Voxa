@@ -71,6 +71,20 @@
       "when": 1798085088519,
       "tag": "0009_word_lookups",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798086582664,
+      "tag": "0010_local_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798087022789,
+      "tag": "0011_parental_consent",
+      "breakpoints": true
     }
   ]
 }

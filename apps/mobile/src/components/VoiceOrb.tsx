@@ -10,7 +10,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { palette } from '../theme';
+import { palette, useLayout } from '../theme';
 import { CoachOrb } from './CoachOrb';
 
 export type OrbMode = 'idle' | 'listening' | 'thinking' | 'speaking';
@@ -25,7 +25,8 @@ interface Props {
  * ripples outward, inviting the learner to talk. Thinking: the ring breathes slowly.
  * With Reduce Motion, states are shown by the ring alone, without movement.
  */
-export function VoiceOrb({ mode, size = 180 }: Props) {
+export function VoiceOrb({ mode, size: design = 180 }: Props) {
+  const size = useLayout().scale(design);
   const reduce = useReducedMotion();
   const pulse = useSharedValue(1);
   const ring = useSharedValue(0);

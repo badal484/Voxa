@@ -1,3 +1,4 @@
+import type { GoogleIdentity } from '../src/modules/auth/google.js';
 import type { WordLookupInput } from '../src/modules/words/lookup.js';
 import { pino } from 'pino';
 import request from 'supertest';
@@ -32,6 +33,8 @@ export interface TestContext {
   drafts: SupportDraftInput[];
   /** Words the fake lookup was asked to explain. */
   words: WordLookupInput[];
+  /** Google ID tokens the fake accepts: token → identity. Set `off` to turn Google sign-in off. */
+  google: { tokens: Map<string, GoogleIdentity>; off: boolean };
   close: () => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -82,6 +85,7 @@ export async function createTestContext(
   const pushes: TestContext['pushes'] = { sent: [], dead: new Set() };
   const drafts: SupportDraftInput[] = [];
   const words: WordLookupInput[] = [];
+  const google = { tokens: new Map<string, GoogleIdentity>(), off: false };
   const coach: TestContext['coach'] = {
     fn: ({ turns }) => (turns.length === 0 ? 'Hi! How was your day?' : `Reply ${turns.length}`),
     calls: [],
@@ -115,6 +119,13 @@ export async function createTestContext(
       reply: async (input) => {
         coach.calls.push(input);
         return coach.fn(input);
+      },
+    },
+    googleVerifier: {
+      verify: (idToken) => {
+        if (google.off) return null;
+        const identity = google.tokens.get(idToken);
+        return identity ? Promise.resolve(identity) : Promise.reject(new Error('bad token'));
       },
     },
     wordLookup: {
@@ -151,8 +162,11 @@ export async function createTestContext(
     coach,
     drafts,
     words,
+    google,
     async reset() {
       words.length = 0;
+      google.tokens.clear();
+      google.off = false;
       coach.calls.length = 0;
       drafts.length = 0;
       coach.fn = ({ turns }) =>
@@ -222,4 +236,16 @@ export async function signIn(ctx: TestContext, email = 'priya@example.com') {
     .send({ email, code: lastCode(ctx), device: { platform: 'android', appVersion: '1.0.0' } })
     .expect(200);
   return res.body as { accessToken: string; refreshToken: string; isNewUser: boolean };
+}
+
+/** A parent has said yes for this learner (as from the parent's page), for child-mode tests. */
+export async function grantParentalConsent(ctx: TestContext, auth: Record<string, string>) {
+  await request(ctx.app)
+    .post('/v1/me/parental-consent')
+    .set(auth)
+    .send({ parentEmail: 'parent@example.com' })
+    .expect(200);
+  const link = ctx.emails.at(-1)?.text.match(/(\/parent\/consent\/[A-Za-z0-9_-]+)/)?.[1];
+  if (!link) throw new Error('no consent link');
+  await request(ctx.app).post(link).type('form').send({ action: 'approve' }).expect(200);
 }

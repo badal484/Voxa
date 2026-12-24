@@ -17,12 +17,15 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started
 - ✅ Mobile app shell: React Native CLI, navigation, theme from design tokens, API client with token refresh
 - ✅ Mobile screens: animated splash, welcome, onboarding (first language, age, goal, daily time), email code sign-in, home, profile with sign-out and account deletion
 - ✅ Mobile checks: typecheck, unit and screen tests, production JS bundles for Android and iOS build with Metro
+- ✅ Every phone size: layout scales from 320 pt phones to tablets and foldables; short screens and large text scroll; a centred column on wide screens
 - ✅ Open to every age: teen mode (under 18) and child mode (under 13) instead of an age block ([ADR 0008](adr/0008-open-to-every-age.md))
-- ⬜ Verifiable parental consent and a parent dashboard for under-13s (and under-18s where the law asks for it)
+- ✅ Parental consent for under-13s: a parent says yes from an emailed link before the first conversation, and can withdraw or delete the account from the same page ([ADR 0011](adr/0011-completion-batch.md))
+- ⬜ Stronger consent where the law asks for it (a card check or ID for COPPA "verifiable" consent; under-18s in India)
 - ✅ Daily reminder time and quiet hours, chosen in notification settings
-- ⬜ Local notifications (reminders that work offline)
+- ✅ Daily reminders scheduled on the phone (a week ahead, work offline, skip a day already practised); the server then skips its daily push for that phone
 - ✅ Offline cache: the profile and recent screens are kept on the phone for 7 days and wiped on sign-out
-- ⬜ Apple and Google sign-in (needs developer accounts and keys)
+- ✅ Google sign-in (one tap; joins the account with the same verified email); email codes stay as the backup
+- ⬜ Google sign-in client ids filled in (`GOOGLE_CLIENT_IDS` on the API, `config.google` in the app)
 - ⬜ Android/iOS native builds verified on devices (needs a Mac for iOS, Android SDK locally)
 
 ## Phase 1: Voice conversation end to end
@@ -77,6 +80,8 @@ See [ADR 0007](adr/0007-hardening-and-launch.md).
 - ✅ Tap a word: pronunciation, stress, meaning, translation and example, cached per word; save it to the notebook
 - ✅ Choose your coach (Maya, Arjun, Grace): own name, manner and voice in calls, text chat and the app
 - ⬜ Hear a coach's voice before choosing; "Say it" for a word (needs audio samples or on-device speech)
-- ⬜ Voice load test with simulated learners (client not built)
-- ⬜ Launch blockers that need a person: legal advice on children's data, crash reporting, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
+- ✅ Voice load test client: simulated learners play recorded speech and time the coach's replies ([LOAD_TESTING.md](LOAD_TESTING.md))
+- ✅ Crash reporting (Firebase Crashlytics): no personal data, a friendly error screen instead of a blank app
+- ⬜ Run the voice load test on staging and record the results
+- ⬜ Launch blockers that need a person: legal advice on children's data, penetration test, real keys and store setup ([RELEASE.md](launch/RELEASE.md))
 - ⬜ Soft launch in 1–2 countries, then staged rollout

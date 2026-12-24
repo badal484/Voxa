@@ -6,10 +6,12 @@ How a version of Voxa goes from `main` to every learner, and how to stop it if s
 
 These are one-off tasks, and they block launch.
 
-- [ ] Legal advice on children's data for each launch country. Voxa is open to every age, with teen and child mode but no parental consent yet (see [PRIVACY_LABELS.md](PRIVACY_LABELS.md#open-questions-before-launch)).
+- [ ] Legal advice on children's data for each launch country. Voxa is open to every age, with teen and child mode and email consent from a parent for under-13s; check that it is enough in each country (see [PRIVACY_LABELS.md](PRIVACY_LABELS.md#open-questions-before-launch)).
 - [ ] Production keys:
   - [ ] RevenueCat SDK keys in `apps/mobile/src/config`, store products and offerings set up
-  - [ ] `google-services.json` and `GoogleService-Info.plist`
+  - [ ] `google-services.json` and `GoogleService-Info.plist` (push and crash reports)
+  - [ ] Google sign-in OAuth client ids: `GOOGLE_CLIENT_IDS` on the API, `config.google` in the app, the iOS URL scheme
+  - [ ] `PUBLIC_API_URL` (parents' consent links) and a test of the parent's page from a real email
   - [ ] APNs key in Firebase
   - [ ] the API's `.env` values from the hosting secret store
 - [ ] Android upload key: create one, enrol in Play App Signing, and set the four properties below.

@@ -107,6 +107,9 @@ importers:
       '@livekit/agents-plugin-silero':
         specifier: 1.12.1
         version: 1.12.1(@livekit/agents@1.12.1(@livekit/rtc-node@1.2.4)(@types/node@22.20.8)(typescript@6.0.3)(zod@4.6.7))(@livekit/rtc-node@1.2.4)
+      '@livekit/rtc-node':
+        specifier: 1.2.4
+        version: 1.2.4
       '@voxa/coach':
         specifier: workspace:*
         version: link:../../packages/coach
@@ -238,12 +241,21 @@ importers:
       '@livekit/react-native-webrtc':
         specifier: 150.2.0
         version: 150.2.0(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))
+      '@notifee/react-native':
+        specifier: 9.1.8
+        version: 9.1.8(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))
       '@react-native-firebase/app':
         specifier: 27.2.0
         version: 27.2.0(@types/react@19.3.4)(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      '@react-native-firebase/crashlytics':
+        specifier: 27.2.0
+        version: 27.2.0(@react-native-firebase/app@27.2.0(@types/react@19.3.4)(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))
       '@react-native-firebase/messaging':
         specifier: 27.2.0
         version: 27.2.0(@react-native-firebase/app@27.2.0(@types/react@19.3.4)(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))
+      '@react-native-google-signin/google-signin':
+        specifier: 17.0.0
+        version: 17.0.0(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       '@react-navigation/bottom-tabs':
         specifier: ^7.24.0
         version: 7.24.0(@react-navigation/native@7.5.5(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native-safe-area-context@5.11.1(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native-screens@4.31.0(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
@@ -2526,6 +2538,11 @@ packages:
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
 
+  '@notifee/react-native@9.1.8':
+    resolution: {integrity: sha512-Az/dueoPerJsbbjRxu8a558wKY+gONUrfoy3Hs++5OqbeMsR0dYe6P+4oN6twrLFyzAhEA1tEoZRvQTFDRmvQg==}
+    peerDependencies:
+      react-native: '*'
+
   '@opentelemetry/api-logs@0.220.0':
     resolution: {integrity: sha512-CmVa4ImJ+ynfrPMNaAXHET6Bhb44SwzmfyVJFq9ni2jgXJR/l7C6gfVFddNmHP+ZOkP9cf4f9DBe68qVLTHc9w==}
     engines: {node: '>=8.0.0'}
@@ -2839,11 +2856,30 @@ packages:
       expo:
         optional: true
 
+  '@react-native-firebase/crashlytics@27.2.0':
+    resolution: {integrity: sha512-pSXaUZ2OP871LZ7cIM1mHTVoNavp4vJscrybOynWAnKGqL86MsSvl+NSd4gxuVao7EHVQaJwNl+VUZ9dCMRciw==}
+    peerDependencies:
+      '@react-native-firebase/app': 27.2.0
+      expo: '>=47.0.0'
+    peerDependenciesMeta:
+      expo:
+        optional: true
+
   '@react-native-firebase/messaging@27.2.0':
     resolution: {integrity: sha512-1ae0sCEiDTPTXMFyQxjQR5DAo9E/gTclkmcUVq//kPcTojf/c+BAGIlsf1ce5TDc5beRnlOwZB7KsFeZbuybbg==}
     peerDependencies:
       '@react-native-firebase/app': 27.2.0
       expo: '>=47.0.0'
+    peerDependenciesMeta:
+      expo:
+        optional: true
+
+  '@react-native-google-signin/google-signin@17.0.0':
+    resolution: {integrity: sha512-FAnq5tkoq01np7jCzGjBYK1QPS61hJxjLJHJyJjQN3gaTwAZiGll18Xn3nygITMsZ/WoJ0jmskuHSG/oknUskQ==}
+    peerDependencies:
+      expo: '>=52.0.40'
+      react: '*'
+      react-native: '*'
     peerDependenciesMeta:
       expo:
         optional: true
@@ -6680,6 +6716,10 @@ packages:
   source-map-support@0.5.21:
     resolution: {integrity: sha512-uBHU3L3czsIyYXKX88fdrGovxdSCoTGDRZ6SYXtSRxLZUzHg5P/66Ht6uoUlHu9EZod+inXhKo3qQgwXUT/y1w==}
 
+  source-map@0.5.6:
+    resolution: {integrity: sha512-MjZkVp0NHr5+TPihLcadqnlVoGIoWo4IBHptutGh9wI3ttUYvCG26HkSuDi+K6lsZ25syXJXcctwgyVCt//xqA==}
+    engines: {node: '>=0.10.0'}
+
   source-map@0.5.7:
     resolution: {integrity: sha512-LbrmJOMUSdEVxIKvdcJzQC+nQhe8FUZQTXQy6+I75skNgn3OoQ0DZA8YnFa7gp8tqtL3KPf1kmo0R5DoApeSGQ==}
     engines: {node: '>=0.10.0'}
@@ -6698,12 +6738,21 @@ packages:
   sprintf-js@1.1.3:
     resolution: {integrity: sha512-Oo+0REFV59/rz3gfJNKQiBlwfHaSESl1pcGyABQsnnIfWOFt6JNj5gCog2U6MLZ//IGYD+nA8nI+mTShREReaA==}
 
+  stack-generator@2.0.10:
+    resolution: {integrity: sha512-mwnua/hkqM6pF4k8SnmZ2zfETsRUpWXREfA/goT8SLCV4iOFa4bzOX2nDipWAZFPTjLvQB82f5yaodMVhK0yJQ==}
+
   stack-utils@2.0.6:
     resolution: {integrity: sha512-XlkWvfIm6RmsWtNJx+uqtKLS8eqFbxUg0ZzLXqY0caEy9l7hruX8IpiDnjsLavoBgqCCR71TqWO8MaXYheJ3RQ==}
     engines: {node: '>=10'}
 
   stackframe@1.3.4:
     resolution: {integrity: sha512-oeVtt7eWQS+Na6F//S4kJ2K2VbRlS9D43mAlMyVpVWovy9o+jfgH8O9agzANzaiLjclA0oYzUXEM4PurhSUChw==}
+
+  stacktrace-gps@3.1.2:
+    resolution: {integrity: sha512-GcUgbO4Jsqqg6RxfyTHFiPxdPqF+3LFmQhm7MgCuYQOYuWyqxo5pwRPz5d/u6/WYJdEnWfK4r+jGbyD8TSggXQ==}
+
+  stacktrace-js@2.0.2:
+    resolution: {integrity: sha512-Je5vBeY4S1r/RnLydLl0TBTi3F2qdfWmYsGvtfZgEI+SCprPppaIhQf5nGcal4gI4cGpCV/duLcAzT1np6sQqg==}
 
   stacktrace-parser@0.1.11:
     resolution: {integrity: sha512-WjlahMgHmCJpqzU8bIBy4qtsZdU9lRlcZE3Lvyej6t4tuOuv1vk57OW3MBrj6hXBFx/nNoC9MPMTcr5YA7NQbg==}
@@ -9682,6 +9731,10 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.5
 
+  '@notifee/react-native@9.1.8(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))':
+    dependencies:
+      react-native: 0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)
+
   '@opentelemetry/api-logs@0.220.0':
     dependencies:
       '@opentelemetry/api': 1.10.0
@@ -10190,9 +10243,19 @@ snapshots:
       - react-router-dom
       - supports-color
 
+  '@react-native-firebase/crashlytics@27.2.0(@react-native-firebase/app@27.2.0(@types/react@19.3.4)(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))':
+    dependencies:
+      '@react-native-firebase/app': 27.2.0(@types/react@19.3.4)(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      stacktrace-js: 2.0.2
+
   '@react-native-firebase/messaging@27.2.0(@react-native-firebase/app@27.2.0(@types/react@19.3.4)(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))':
     dependencies:
       '@react-native-firebase/app': 27.2.0(@types/react@19.3.4)(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+
+  '@react-native-google-signin/google-signin@17.0.0(react-native@0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      react: 19.3.0
+      react-native: 0.89.1(@babel/core@7.29.21)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)
 
   '@react-native/asset-utils@0.89.1': {}
 
@@ -14751,6 +14814,8 @@ snapshots:
       buffer-from: 1.1.2
       source-map: 0.6.1
 
+  source-map@0.5.6: {}
+
   source-map@0.5.7: {}
 
   source-map@0.6.1: {}
@@ -14761,11 +14826,26 @@ snapshots:
 
   sprintf-js@1.1.3: {}
 
+  stack-generator@2.0.10:
+    dependencies:
+      stackframe: 1.3.4
+
   stack-utils@2.0.6:
     dependencies:
       escape-string-regexp: 2.0.0
 
   stackframe@1.3.4: {}
+
+  stacktrace-gps@3.1.2:
+    dependencies:
+      source-map: 0.5.6
+      stackframe: 1.3.4
+
+  stacktrace-js@2.0.2:
+    dependencies:
+      error-stack-parser: 2.1.4
+      stack-generator: 2.0.10
+      stacktrace-gps: 3.1.2
 
   stacktrace-parser@0.1.11:
     dependencies:

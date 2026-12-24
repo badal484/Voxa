@@ -1,3 +1,5 @@
+import type { TodayPlan } from '@voxa/shared';
+import { syncReminders } from '../../services/reminders';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NotificationPreferences, UpdatePreferencesBody } from '@voxa/shared';
 import { useEffect, useState } from 'react';
@@ -87,7 +89,11 @@ export function NotificationSettingsScreen() {
       return { prev };
     },
     onError: (_e, _b, ctx) => ctx?.prev && qc.setQueryData(['notification-prefs'], ctx.prev),
-    onSuccess: (p) => qc.setQueryData(['notification-prefs'], p),
+    onSuccess: (p) => {
+      qc.setQueryData(['notification-prefs'], p);
+      const plan = qc.getQueryData<TodayPlan>(['today']);
+      void syncReminders(p, plan?.streak?.practisedToday ?? false);
+    },
   });
   const p = prefs.data;
 

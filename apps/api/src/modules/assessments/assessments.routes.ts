@@ -6,6 +6,7 @@ import { AppError } from '../../lib/errors.js';
 import { authenticate, requireUserId } from '../../middleware/authenticate.js';
 import { parse } from '../../middleware/validate.js';
 import type { AccessTokens } from '../auth/tokens.js';
+import type { ConsentService } from '../consent/consent.service.js';
 import type { AssessmentsService } from './assessments.service.js';
 
 const idParamSchema = z.object({ id: z.uuid() });
@@ -14,6 +15,7 @@ export function assessmentsRoutes(
   deps: Deps,
   service: AssessmentsService,
   tokens: AccessTokens,
+  consent: ConsentService,
 ): Router {
   const r = Router();
   r.use(authenticate(tokens, deps.now));
@@ -33,6 +35,7 @@ export function assessmentsRoutes(
       );
     }
     const body = parse(createAssessmentBodySchema, req.body);
+    await consent.require(userId);
     res.status(201).json(await service.create(userId, body));
   });
 

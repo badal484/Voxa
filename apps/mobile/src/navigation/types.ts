@@ -54,6 +54,8 @@ export type RootStackParams = {
   Search: undefined;
   /** Tap a word. */
   Word: { word: string };
+  /** Under 13: a parent says yes before the first conversation. */
+  ParentConsent: undefined;
 };
 
 declare global {

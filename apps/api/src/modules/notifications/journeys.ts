@@ -6,6 +6,7 @@ import {
   learnerProfiles,
   notebookCards,
   offers,
+  deviceTokens,
   streakFreezes,
   subscriptions,
   supportMessages,
@@ -46,6 +47,8 @@ export interface JourneySnapshot {
   supportReplies: { messageId: string; number: number }[];
   /** Offers given to the learner but never seen or announced (e.g. held back overnight). */
   pendingOffers: { id: string; title: string; label: string }[];
+  /** A phone of theirs schedules the daily reminder itself (so the server doesn't send it). */
+  localReminders: boolean;
 }
 
 const daysBetween = (a: Date, b: Date) => Math.floor((b.getTime() - a.getTime()) / DAY_MS);
@@ -101,7 +104,7 @@ export function journeyMessages(s: JourneySnapshot, now: Date): NotifyRequest[] 
           deferrable: true,
         });
       }
-    } else if (!s.practisedToday && daysBetween(s.lastPracticeAt, now) <= 2) {
+    } else if (!s.practisedToday && daysBetween(s.lastPracticeAt, now) <= 2 && !s.localReminders) {
       out.push(
         s.reviewsDue >= 3
           ? {
@@ -355,6 +358,18 @@ export class JourneyRunner {
     const seen = new Set<number>();
     const replies = teamMessages.filter((m) => !seen.has(m.number) && seen.add(m.number));
 
+    const [local] = await db
+      .select({ id: deviceTokens.id })
+      .from(deviceTokens)
+      .where(
+        and(
+          eq(deviceTokens.userId, u.id),
+          eq(deviceTokens.localReminders, true),
+          isNull(deviceTokens.invalidAt),
+          gte(deviceTokens.lastSeenAt, new Date(at.getTime() - 14 * DAY_MS)),
+        ),
+      )
+      .limit(1);
     const practiceTimes = recent.map((r) => r.createdAt);
     // Days a freeze covered keep the streak alive here too (the app applies freezes).
     const frozen = await db
@@ -398,6 +413,7 @@ export class JourneyRunner {
         .map((s) => ({ id: s.id, expiresAt: s.expiresAt })),
       supportReplies: replies,
       pendingOffers,
+      localReminders: !!local,
     };
   }
 }

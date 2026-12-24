@@ -1,3 +1,4 @@
+import { syncReminders } from '../../services/reminders';
 import { hasSeen, markSeen } from '../../services/storage/seen';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
@@ -68,6 +69,7 @@ export function HomeScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation();
   const p = useSession((s) => s.me?.profile);
+  const consent = useSession((s) => s.me?.parentalConsent?.status);
   const {
     data: plan,
     error,
@@ -77,6 +79,16 @@ export function HomeScreen() {
     queryKey: ['today'],
     queryFn: api.today,
   });
+  const { data: prefs } = useQuery({
+    queryKey: ['notification-prefs'],
+    queryFn: api.notificationPreferences,
+  });
+
+  // Book the coming week's reminders on the phone (skipping today once practised).
+  const practisedToday = plan?.streak?.practisedToday;
+  useEffect(() => {
+    if (prefs && practisedToday !== undefined) void syncReminders(prefs, practisedToday);
+  }, [prefs, practisedToday]);
 
   // A saved or lost streak gets its own moment, once per event.
   // `streak` can be missing from a plan cached by an older app version.
@@ -124,6 +136,22 @@ export function HomeScreen() {
         ) : null}
         <Bell unread={inbox.data?.unread ?? 0} />
       </View>
+
+      {consent === 'needed' || consent === 'pending' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.consent.homeTitle}
+          onPress={() => navigation.navigate('ParentConsent')}
+          testID="home-consent"
+        >
+          <Card style={{ borderColor: colors.primary }}>
+            <Text variant="bodyStrong">{en.consent.homeTitle}</Text>
+            <Text variant="small" tone="muted">
+              {consent === 'pending' ? en.consent.homeWaiting : en.consent.homeBody}
+            </Text>
+          </Card>
+        </Pressable>
+      ) : null}
 
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
         <Text variant="caption" tone="onPrimary" style={styles.soft}>

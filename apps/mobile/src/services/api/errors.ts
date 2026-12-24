@@ -34,6 +34,7 @@ export function friendlyMessage(err: unknown): string {
   if (err instanceof ApiClientError) {
     if (err.code === 'NETWORK') return "You're offline. Check your connection and try again.";
     if (err.code === 'TIMEOUT') return 'This is taking too long. Please try again.';
+    if (err.code === 'PARENTAL_CONSENT_REQUIRED') return 'A parent needs to say yes first.';
     return err.message;
   }
   return 'Something went wrong. Please try again.';

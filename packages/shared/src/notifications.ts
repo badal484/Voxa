@@ -29,6 +29,8 @@ export const registerDeviceBodySchema = z
     locale: z.string().max(35).optional(),
     /** IANA time zone, sent at every app open so reminders follow a travelling learner. */
     timezone: z.string().max(64).optional(),
+    /** The app schedules the daily reminder on the phone (works offline); the server then skips it. */
+    localReminders: z.boolean().optional(),
   })
   .strict();
 export type RegisterDeviceBody = z.infer<typeof registerDeviceBodySchema>;

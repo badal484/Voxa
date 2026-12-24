@@ -50,6 +50,9 @@ export const en = {
     placeholder: 'you@example.com',
     send: 'Send code',
     privacy: 'Your recordings stay private.',
+    google: 'Continue with Google',
+    googleSubtitle: 'One tap, no code needed.',
+    or: 'or use your email',
   },
   code: {
     title: 'Enter the 6-digit code',
@@ -57,6 +60,11 @@ export const en = {
     resend: 'Send a new code',
     resendIn: 'New code in',
     changeEmail: 'Use another email',
+  },
+  crash: {
+    title: 'Something went wrong',
+    body: "That's on us, not you. Your progress is safe. We've been told, so we can fix it.",
+    retry: 'Try again',
   },
   common: {
     continue: 'Continue',
@@ -513,6 +521,40 @@ export const en = {
     empty: "Nothing here yet. We'll keep messages from Voxa for 30 days.",
     markAll: 'Mark all as read',
     open: 'Inbox',
+  },
+  consent: {
+    title: 'Ask a parent first',
+    body: "You're under 13, so a parent or carer needs to say yes before you talk to the coach. Type their email and we'll send them a short note.",
+    label: "Parent's email",
+    send: 'Send to my parent',
+    resend: 'Send again',
+    check: "I've asked them",
+    badEmail: 'Check the email address',
+    waitingTitle: 'Waiting for your parent',
+    waitingBody: (email: string) =>
+      `We sent an email to ${email}. When they say yes, come back and tap "I've asked them". You can look around the app while you wait.`,
+    why: 'We ask because talking to the coach uses your voice. Your parent can change their answer at any time.',
+    grantedTitle: 'Your parent said yes',
+    grantedBody: 'You can talk to the coach now. Have fun!',
+    start: "Let's go",
+    refusedTitle: 'Your parent said no',
+    refusedBody:
+      "You can still look around, but you can't talk to the coach. If they change their mind, they can use the link in their email.",
+    homeTitle: 'Ask a parent to say yes',
+    homeBody: 'Then you can talk to the coach.',
+    homeWaiting: 'Waiting for your parent to say yes.',
+  },
+  reminders: {
+    channel: 'Practice reminders',
+    get title() {
+      return `${coachName()} is ready when you are`;
+    },
+    bodies: [
+      'A few minutes of speaking today keeps your English moving.',
+      'Your session is ready. Just say hello.',
+      'Small and often beats long and rare. Ready for today?',
+      "Today's talk takes about as long as a cup of tea.",
+    ],
   },
   notifications: {
     title: 'Notifications',

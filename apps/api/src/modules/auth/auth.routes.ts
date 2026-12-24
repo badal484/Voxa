@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  googleSignInBodySchema,
   logoutBodySchema,
   refreshBodySchema,
   requestOtpBodySchema,
@@ -31,6 +32,12 @@ export function authRoutes(deps: Deps, auth: AuthService, tokens: AccessTokens):
   r.post('/email/verify', limitVerify, async (req, res) => {
     const { email, code, device } = parse(verifyOtpBodySchema, req.body);
     const body: AuthResponse = await auth.verifyOtp(email, code, device);
+    res.status(200).json(body);
+  });
+
+  r.post('/google', limitVerify, async (req, res) => {
+    const { idToken, device } = parse(googleSignInBodySchema, req.body);
+    const body: AuthResponse = await auth.signInWithGoogle(idToken, device);
     res.status(200).json(body);
   });
 

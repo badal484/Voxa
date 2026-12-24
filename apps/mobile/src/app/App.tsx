@@ -1,3 +1,5 @@
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { crashLog, startCrashReporting } from '../services/crash';
 import {
   createNavigationContainerRef,
   DefaultTheme,
@@ -67,6 +69,7 @@ export default function App() {
   const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
+    void startCrashReporting();
     void boot();
     // Let the brand animation finish once, even if the session loads faster.
     const t = setTimeout(() => setSplashDone(true), motion.splash + 300);
@@ -95,9 +98,19 @@ export default function App() {
         {showSplash ? (
           <SplashScreen />
         ) : (
-          <NavigationContainer ref={navigationRef} theme={navTheme} linking={linking}>
-            <RootNavigator />
-          </NavigationContainer>
+          <ErrorBoundary>
+            <NavigationContainer
+              ref={navigationRef}
+              theme={navTheme}
+              linking={linking}
+              onStateChange={() => {
+                const route = navigationRef.getCurrentRoute();
+                if (route) crashLog(`screen ${route.name}`);
+              }}
+            >
+              <RootNavigator />
+            </NavigationContainer>
+          </ErrorBoundary>
         )}
       </QueryClientProvider>
     </SafeAreaProvider>

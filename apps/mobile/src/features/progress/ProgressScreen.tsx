@@ -11,12 +11,13 @@ import { Text } from '../../components/Text';
 import { en } from '../../i18n/en';
 import { api } from '../../services/api';
 import { friendlyMessage } from '../../services/api/errors';
-import { radii, spacing, useTheme } from '../../theme';
+import { radii, spacing, useLayout, useTheme } from '../../theme';
 import { formatInterval } from '../notebook/interval';
 
 export function ProgressScreen() {
   const navigation = useNavigation();
   const { colors } = useTheme();
+  const { scale } = useLayout();
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['progress'],
     queryFn: api.progress,
@@ -58,13 +59,20 @@ export function ProgressScreen() {
                 </Text>
               ) : null}
               {data.scoreHistory.length > 1 ? (
-                <View style={styles.history} accessibilityLabel={en.progress.history}>
+                <View
+                  style={[styles.history, { height: scale(120) }]}
+                  accessibilityLabel={en.progress.history}
+                >
                   {data.scoreHistory.map((h) => (
                     <View key={h.at} style={styles.historyItem}>
                       <View
                         style={[
                           styles.historyBar,
-                          { height: Math.max(6, h.score), backgroundColor: colors.primary },
+                          {
+                            // Room left above the score label.
+                            height: Math.max(6, (h.score / 100) * (scale(120) - 24)),
+                            backgroundColor: colors.primary,
+                          },
                         ]}
                       />
                       <Text variant="caption" tone="subtle">
@@ -175,7 +183,7 @@ function Tile({ value, label }: { value: number; label: string }) {
 
 const styles = StyleSheet.create({
   centerCard: { alignItems: 'center', gap: spacing.sm },
-  history: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs, height: 120 },
+  history: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs },
   historyItem: { alignItems: 'center', gap: 2 },
   historyBar: { width: 14, borderRadius: radii.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

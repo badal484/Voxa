@@ -80,3 +80,38 @@ jest.mock('@react-native-firebase/messaging', () => ({
   onNotificationOpenedApp: jest.fn(() => () => {}),
   getInitialNotification: jest.fn(async () => null),
 }));
+
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: jest.fn(),
+    hasPlayServices: jest.fn(async () => true),
+    signIn: jest.fn(async () => ({ type: 'success', data: { idToken: 'google-id-token' } })),
+    signOut: jest.fn(async () => null),
+  },
+  isErrorWithCode: (e) => !!e && typeof e.code === 'string',
+  statusCodes: { IN_PROGRESS: 'IN_PROGRESS', SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED' },
+}));
+
+jest.mock('@react-native-firebase/crashlytics', () => {
+  const instance = {};
+  return {
+    getCrashlytics: jest.fn(() => instance),
+    setCrashlyticsCollectionEnabled: jest.fn(async () => undefined),
+    recordError: jest.fn(),
+    log: jest.fn(),
+    setAttribute: jest.fn(async () => undefined),
+  };
+});
+
+jest.mock('@notifee/react-native', () => ({
+  __esModule: true,
+  default: {
+    createChannel: jest.fn(async () => 'reminders'),
+    createTriggerNotification: jest.fn(async () => 'id'),
+    cancelTriggerNotifications: jest.fn(async () => undefined),
+    getTriggerNotificationIds: jest.fn(async () => []),
+  },
+  AndroidImportance: { DEFAULT: 3 },
+  RepeatFrequency: { DAILY: 1 },
+  TriggerType: { TIMESTAMP: 0 },
+}));

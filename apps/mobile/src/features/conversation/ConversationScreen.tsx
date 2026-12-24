@@ -34,7 +34,7 @@ import { en } from '../../i18n/en';
 import type { RootStackParams } from '../../navigation/types';
 import { api } from '../../services/api';
 import { ApiClientError, friendlyMessage } from '../../services/api/errors';
-import { palette, radii, spacing } from '../../theme';
+import { MAX_CONTENT_WIDTH, palette, radii, spacing } from '../../theme';
 import {
   assessmentItemFrom,
   coachIsPresent,
@@ -99,6 +99,10 @@ export function ConversationScreen({ route, navigation }: Props) {
         // Today's free minutes are used up: show plans instead of an error.
         if (err instanceof ApiClientError && err.code === 'PLAN_LIMIT_REACHED') {
           navigation.replace('Paywall', { reason: 'limit' });
+          return;
+        }
+        if (err instanceof ApiClientError && err.code === 'PARENTAL_CONSENT_REQUIRED') {
+          navigation.replace('ParentConsent');
           return;
         }
         setError(friendlyMessage(err));
@@ -506,7 +510,14 @@ function Notice({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.night },
   scenario: { color: palette.irisLight, marginTop: spacing.sm },
-  call: { flex: 1, justifyContent: 'space-between', paddingBottom: spacing.lg },
+  call: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingBottom: spacing.lg,
+    width: '100%',
+    maxWidth: MAX_CONTENT_WIDTH,
+    alignSelf: 'center',
+  },
   timer: {
     color: palette.irisLight,
     textAlign: 'center',

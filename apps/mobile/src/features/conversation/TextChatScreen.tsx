@@ -21,7 +21,7 @@ import { en } from '../../i18n/en';
 import type { RootStackParams } from '../../navigation/types';
 import { api } from '../../services/api';
 import { ApiClientError, friendlyMessage } from '../../services/api/errors';
-import { fonts, radii, spacing, typeScale, useTheme } from '../../theme';
+import { fonts, MAX_CONTENT_WIDTH, radii, spacing, typeScale, useTheme } from '../../theme';
 import { formatClock } from './helpers';
 
 type Props = NativeStackScreenProps<RootStackParams, 'TextChat'>;
@@ -86,6 +86,10 @@ export function TextChatScreen({ route, navigation }: Props) {
         if (cancelled) return;
         if (err instanceof ApiClientError && err.code === 'PLAN_LIMIT_REACHED') {
           navigation.replace('Paywall', { reason: 'limit' });
+          return;
+        }
+        if (err instanceof ApiClientError && err.code === 'PARENTAL_CONSENT_REQUIRED') {
+          navigation.replace('ParentConsent');
           return;
         }
         setError(friendlyMessage(err));
@@ -179,7 +183,7 @@ export function TextChatScreen({ route, navigation }: Props) {
         <Button kind="secondary" label={en.textChat.end} onPress={end} />
       </View>
       <KeyboardAvoidingView
-        style={styles.root}
+        style={[styles.root, styles.column]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <FlatList
@@ -254,6 +258,7 @@ export function TextChatScreen({ route, navigation }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   center: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   header: {
     flexDirection: 'row',

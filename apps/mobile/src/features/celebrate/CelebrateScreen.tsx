@@ -10,7 +10,7 @@ import { en } from '../../i18n/en';
 import type { RootStackParams } from '../../navigation/types';
 import { api } from '../../services/api';
 import { useSession } from '../../stores/session';
-import { radii, spacing, useTheme } from '../../theme';
+import { radii, spacing, useLayout, useTheme } from '../../theme';
 
 /** A streak milestone (7, 30, 100, 365 days), with a card the learner can share if they like. */
 export function CelebrateScreen() {
@@ -18,6 +18,7 @@ export function CelebrateScreen() {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
+  const { scale } = useLayout();
   const me = useSession((s) => s.me);
   const progress = useQuery({ queryKey: ['progress'], queryFn: api.progress }).data;
   const minutes = progress?.totals.minutes ?? 0;
@@ -36,7 +37,7 @@ export function CelebrateScreen() {
     <Screen>
       <View style={styles.body}>
         <Animated.View entering={reduced ? undefined : ZoomIn.springify()}>
-          <Text variant="display" center style={styles.big}>
+          <Text variant="display" center style={{ fontSize: scale(96), lineHeight: scale(104) }}>
             {params.streak}
           </Text>
         </Animated.View>
@@ -75,6 +76,5 @@ export function CelebrateScreen() {
 
 const styles = StyleSheet.create({
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  big: { fontSize: 96, lineHeight: 104 },
   card: { alignSelf: 'stretch', borderRadius: radii.xl, padding: spacing.lg, gap: spacing.xs },
 });

@@ -13,3 +13,5 @@ export function useTheme(): Theme {
   const dark = useColorScheme() === 'dark';
   return { dark, colors: dark ? darkColors : lightColors };
 }
+
+export { layoutFor, MAX_CONTENT_WIDTH, useLayout, type Layout } from './layout';

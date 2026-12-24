@@ -10,7 +10,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FeedbackResult } from '../src/modules/feedback/analyzer.js';
 import { evidenceFrom, FeedbackService } from '../src/modules/feedback/feedback.service.js';
 import { LearningService } from '../src/modules/learning/learning.service.js';
-import { createTestContext, onboardedUser, signIn, type TestContext } from './helpers.js';
+import {
+  createTestContext,
+  onboardedUser,
+  signIn,
+  type TestContext,
+  grantParentalConsent,
+} from './helpers.js';
 
 const INTERNAL = { Authorization: 'Bearer test-internal-key-that-is-long-enough-123456' };
 const DAY = 86_400_000;
@@ -438,6 +444,7 @@ describe('learning from feedback', () => {
       .expect(200);
     const me = (await request(ctx.app).get('/v1/me').set(auth).expect(200)).body;
     expect(me).toMatchObject({ teenMode: true, childMode: true });
+    await grantParentalConsent(ctx, auth);
 
     const { sessionId } = (
       await request(ctx.app)
